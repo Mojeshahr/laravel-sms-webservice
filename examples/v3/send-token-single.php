@@ -1,0 +1,69 @@
+<?php
+/**
+ * SendTokenSingle - ارسال قالب به یک شماره، با بدنه JSON.
+ *
+ * مسیر معمول رمز یک‌بارمصرف. خط فرستنده ورودی ندارد؛ سامانه آن را از
+ * روی خود قالب برمی‌دارد. همین واریانت POST را به کار ببرید، نه GET:
+ * در GET هم کلید حساب و هم خود رمز داخل نشانی و لاگ وب‌سرور می‌نشینند.
+ *
+ * این فایل یک دستور آرتیسان است. کپی کنید به
+ * app/Console/Commands/PayamResanSendTokenSingle.php و اجرا کنید:
+ *
+ *   php artisan payam-resan:send-token-single
+ */
+
+// docs:start
+namespace App\Console\Commands;
+
+use Illuminate\Console\Command;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
+
+class PayamResanSendTokenSingle extends Command
+{
+    protected $signature = 'payam-resan:send-token-single';
+
+    protected $description = 'ارسال قالب به یک شماره';
+
+    public function handle(): int
+    {
+        try {
+            $response = Http::acceptJson()
+                ->timeout(30)
+                ->post('https://api.sms-webservice.com/api/V3/SendTokenSingle', [
+                    'ApiKey' => config('services.payam_resan.key'),
+
+                    // کلید قالبِ تأییدشده. با token-list آن را پیدا کنید.
+                    'TemplateKey' => 'verifycode',
+                    'Destination' => 9121112222,
+
+                    // جای‌گاه {1} قالب. تا p10 پشتیبانی می‌شود و فقط به تعداد
+                    // جای‌گاه‌های خود قالب بفرستید.
+                    'p1' => '123456',
+                ]);
+        } catch (ConnectionException $e) {
+            $this->error('خطای شبکه: '.$e->getMessage());
+
+            return self::FAILURE;
+        }
+
+        // سرویس همیشه HTTP 200 می‌دهد، حتی وقتی درخواست شکست خورده. موفقیت را
+        // فقط از فیلد Success بخوانید.
+        if (! $response->json('Success')) {
+            $this->error("ناموفق. کد {$response->json('ErrorCode')}: {$response->json('Error')}");
+
+            return self::FAILURE;
+        }
+
+        // این متد UserTraceId در ورودی ندارد، پس در پاسخ null برمی‌گردد. اگر
+        // شناسه پی‌گیری لازم دارید، SendTokenMulti را حتی برای یک گیرنده هم
+        // می‌شود به کار برد.
+        foreach ($response->json('Result') as $message) {
+            $this->line("شناسه {$message['Id']} از خط {$message['Sender']}");
+            $this->line("متن نهایی: {$message['FinalText']}");
+        }
+
+        return self::SUCCESS;
+    }
+}
+// docs:end

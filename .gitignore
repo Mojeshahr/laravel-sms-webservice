@@ -1,0 +1,10 @@
+# کلید API اینجاست. هرگز کامیت نشود.
+.env
+.env.backup
+
+/vendor
+/node_modules
+.phpunit.result.cache
+.DS_Store
+.idea/
+.vscode/

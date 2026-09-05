@@ -1,0 +1,71 @@
+<?php
+/**
+ * SendTokenMulti - یک قالب، چند گیرنده، مقادیر متفاوت.
+ *
+ * پارامترها اینجا آرایه‌اند، نه p1 تا p10. درایه اول به {1} می‌نشیند،
+ * دومی به {2} و همین‌طور تا آخر: ترتیب از شماره جای‌گاه می‌آید، نه از
+ * جایی که در متن قالب دیده می‌شود.
+ *
+ * این فایل یک دستور آرتیسان است. کپی کنید به
+ * app/Console/Commands/PayamResanSendTokenMulti.php و اجرا کنید:
+ *
+ *   php artisan payam-resan:send-token-multi
+ */
+
+// docs:start
+namespace App\Console\Commands;
+
+use Illuminate\Console\Command;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
+
+class PayamResanSendTokenMulti extends Command
+{
+    protected $signature = 'payam-resan:send-token-multi';
+
+    protected $description = 'ارسال یک قالب به چند گیرنده با مقادیر متفاوت';
+
+    public function handle(): int
+    {
+        // قالب نمونه: «مرسوله شما از {2} تحویل پست شد. بارکد مرسوله پستی: {1}»
+        try {
+            $response = Http::acceptJson()
+                ->timeout(30)
+                ->post('https://api.sms-webservice.com/api/V3/SendTokenMulti', [
+                    'ApiKey' => config('services.payam_resan.key'),
+                    'TemplateKey' => 'postcode',
+                    'Recipients' => [
+                        [
+                            'Destination' => 9121112222,
+                            'UserTraceId' => 1001,
+                            'Parameters' => ['BARCODE-AAA', 'شیراز'],
+                        ],
+                        [
+                            'Destination' => 9121113333,
+                            'UserTraceId' => 1002,
+                            'Parameters' => ['BARCODE-BBB', 'تبریز'],
+                        ],
+                    ],
+                ]);
+        } catch (ConnectionException $e) {
+            $this->error('خطای شبکه: '.$e->getMessage());
+
+            return self::FAILURE;
+        }
+
+        // سرویس همیشه HTTP 200 می‌دهد، حتی وقتی درخواست شکست خورده. موفقیت را
+        // فقط از فیلد Success بخوانید.
+        if (! $response->json('Success')) {
+            $this->error("ناموفق. کد {$response->json('ErrorCode')}: {$response->json('Error')}");
+
+            return self::FAILURE;
+        }
+
+        foreach ($response->json('Result') as $message) {
+            $this->line("{$message['UserTraceId']} => {$message['FinalText']}");
+        }
+
+        return self::SUCCESS;
+    }
+}
+// docs:end

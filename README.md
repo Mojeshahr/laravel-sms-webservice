@@ -1,65 +1,229 @@
-#  Payam Resan Laravel SMS API Examples
+<div align="center">
 
-نمونه کدهای آماده Laravel برای اتصال به **وب‌سرویس پیامکی پیام‌رسان**  
-[Payam Resan](https://payam-resan.com) یک سامانه ارسال پیامک انبوه با بیش از 15 سال سابقه در حوزه پیامک تبلیغاتی و خدماتی است.
+<a href="https://payam-resan.com">
+  <img src=".github/assets/logo.svg" width="64" height="64" alt="پیام رسان">
+</a>
 
----
+<h1>نمونه‌کدهای Laravel وب‌سرویس پیام رسان</h1>
 
-## 📌 معرفی پیام‌رسان
+اتصال به وب‌سرویس <a href="https://payam-resan.com"><b>پنل پیامکی پیام رسان</b></a> با Laravel<br>
+یک دستور آرتیسان قابل اجرا به‌ازای هر متد سرویس، بدون هیچ پکیج اضافه
 
-سامانه پیامکی **پیام‌رسان** از سال ۱۳۸۷ فعالیت خود را آغاز کرده و از همان ابتدا تمرکز آن بر روی **ارسال پیامک انبوه** بوده است. به مرور امکانات مختلفی به این سامانه اضافه شده تا امروز به یک پلتفرم کامل پیامکی تبدیل شود.
+[![API](https://img.shields.io/badge/API-V3-0a7cbd)](https://payam-resan.com)
+[![Laravel](https://img.shields.io/badge/Laravel-10%2B-ff2d20)](https://laravel.com)
+[![PHP](https://img.shields.io/badge/PHP-8.1%2B-777bb4)](https://php.net)
+[![Dependencies](https://img.shields.io/badge/dependencies-none-2ea44f)](#شروع-سریع)
+[![License](https://img.shields.io/badge/license-MIT-6e7781)](LICENSE)
 
----
+<b>فارسی</b> · <a href="README.en.md">English</a>
 
-## 🛠️ درباره وب‌سرویس پیام‌رسان
+</div>
 
-وب‌سرویس پیامکی پیام‌رسان، یک API ساده اما قدرتمند برای ارسال، دریافت و گزارش پیامک‌ها است. این وب‌سرویس با زبان‌های مختلف و بسترهای متنوع (وب، اپلیکیشن موبایل و ...) سازگار می‌باشد.
-
-### 🔹 ویژگی‌های کلیدی وب‌سرویس:
-- معماری RESTful
-- سرعت ارسال بالا
-- آپتایم 99.9 درصد
-- امنیت با Token و API Key اختصاصی
-- اتصال آسان به انواع CMS (مثل وردپرس) و نرم‌افزارهای اختصاصی
-- پشتیبانی فنی اختصاصی
-- مستندات کامل
-- نمونه کدهای آماده برای برنامه‌نویسان
-- ارسال به لیست سیاه (Black List)
-- ارسال با URL ساده
-- پشتیبانی از Webhook
+<sub>دنبال زبان دیگری هستید؟ همین نمونه‌ها برای زبان‌های دیگر هم در
+[github.com/Mojeshahr](https://github.com/Mojeshahr) هست.</sub>
 
 ---
 
-## 📂 درباره این ریپازیتوری
+## شروع سریع
 
-در این ریپازیتوری، **نمونه‌کدهای Laravel برای استفاده از متدهای مختلف وب‌سرویس پیام‌رسان** قرار داده شده است. اگر توسعه‌دهنده Laravel هستید، می‌توانید به راحتی با این کدها، سامانه پیام‌رسان را به برنامه خود متصل کنید.
+سه قدم دارد و هر سه در پروژه لاراولی خودتان انجام می‌شوند.
 
-### 📁 ساختار پوشه‌ها:
-| پوشه / فایل | توضیحات |
-|-------------|----------|
-| methods/ | شامل کدهای نمونه برای ارسال، دریافت، گزارش‌گیری و دیگر متدهای وب‌سرویس |
-| config/   | اطلاعات اتصال به API (کلید، URL و ...) |
-| utils/    | توابع کمکی برای ارسال درخواست‌ها |
-| README.md | همین فایل، راهنمای استفاده از ریپو |
+**یک.** بند زیر را به آرایه‌ای که `config/services.php` برمی‌گرداند اضافه کنید.
+جای درست کلید هر سرویس بیرونی همین فایل است:
 
----
+```php
+'payam_resan' => [
+    'key' => env('PAYAM_RESAN_API_KEY'),
+    'sender' => env('PAYAM_RESAN_SENDER'),
+],
+```
 
-## 🧪 API تستی برای توسعه‌دهندگان
+**دو.** کلید و خط فرستنده را از پنل کاربری بردارید و در `.env` بگذارید:
 
-برای پیاده‌سازی و تست ارسال پیامک، می‌توانید از **وب‌سرویس تستی** استفاده کنید. این امکان کمک می‌کند بدون هزینه پیامک واقعی، مکانیزم ارسال خود را بررسی نمایید.
+```ini
+PAYAM_RESAN_API_KEY=123456-XXXXXXXXXXXXXXX
+PAYAM_RESAN_SENDER=30004040
+```
 
-📄 **مستندات کامل وب‌سرویس را از این لینک مشاهده کنید:**  
-👉 [https://doc.sms-webservice.com/](https://doc.sms-webservice.com/)
+**سه.** یک نمونه را داخل `app/Console/Commands/` کپی کنید. نام فایل عوض می‌شود
+تا با نام کلاس یکی باشد، چون لاراول دستورها را با همین قاعده پیدا می‌کند:
 
----
+```bash
+cp examples/v3/account-info.php ~/my-app/app/Console/Commands/PayamResanAccountInfo.php
+cd ~/my-app
+php artisan payam-resan:account-info
+```
 
-## 📞 پشتیبانی
+با `account-info` شروع کنید: چیزی ارسال نمی‌کند، اعتباری مصرف نمی‌کند، و اگر
+اعتبار و خطوط فعالتان را نشان داد یعنی کلید و اتصال هر دو سالم‌اند.
 
-در صورت نیاز به راهنمایی بیشتر یا بروز خطا در استفاده از API، می‌توانید با تیم فنی پیام‌رسان در تماس باشید.  
-[تماس با ما](https://payam-resan.com)
+**نیازمندی:** لاراول نسخه ۱۰ یا بالاتر روی PHP نسخه ۸.۱ یا بالاتر. هیچ پکیجی
+نصب نمی‌شود؛ کلاینت `Http` خود لاراول همه کار را می‌کند.
 
----
+## پیش از ارسال واقعی
 
-## ⚖️ مجوز
+یک سرور آزمایشی هست که مثل سرور عملیاتی جواب می‌دهد ولی پیامکی نمی‌فرستد و
+اعتباری مصرف نمی‌کند. کافی است `V3` در نشانی را با `V3SandBox` عوض کنید. تنها
+استثنا `TokenList` است که روی آن سرور پیاده نشده.
 
-این پروژه تحت مجوز [MIT License](LICENSE) ارائه شده است. استفاده آزاد با ذکر منبع مجاز است.
+## متدها
+
+<div dir="rtl">
+
+| نمونه | متد | کار |
+|---|---|---|
+| [account-info.php](examples/v3/account-info.php) | `AccountInfo` | اعتبار و خطوط فعال |
+| [send.php](examples/v3/send.php) | `Send` | ارسال ساده با `GET` |
+| [send-bulk.php](examples/v3/send-bulk.php) | `SendBulk` | یک متن به چند گیرنده، با شناسه پی‌گیری |
+| [send-multiple.php](examples/v3/send-multiple.php) | `SendMultiple` | متن جدا برای هر گیرنده |
+| [token-list.php](examples/v3/token-list.php) | `TokenList` | فهرست قالب‌ها |
+| [send-token-single.php](examples/v3/send-token-single.php) | `SendTokenSingle` | ارسال قالب به یک شماره |
+| [send-token-single-get.php](examples/v3/send-token-single-get.php) | `SendTokenSingle` | همان، با `GET` |
+| [send-token-multi.php](examples/v3/send-token-multi.php) | `SendTokenMulti` | یک قالب، چند گیرنده |
+| [status-by-id.php](examples/v3/status-by-id.php) | `StatusById` | وضعیت با شناسه سامانه |
+| [status-by-user-trace-id.php](examples/v3/status-by-user-trace-id.php) | `StatusByUserTraceId` | وضعیت با شناسه خودتان |
+| [get-inbox.php](examples/v3/get-inbox.php) | `GetInbox` | پیامک‌های رسیده |
+
+</div>
+
+## چرا دستور آرتیسان
+
+چون قابل اجراست. قطعه‌ای که فقط داخل یک کنترلر معنا دارد را نمی‌شود همان‌طور که
+هست آزمود؛ دستور آرتیسان را می‌شود، و همان کدِ داخلش بدون تغییر به کنترلر و جاب
+و لیسنر هم منتقل می‌شود.
+
+هر فایل یک کلاس کامل است و به هیچ فایل دیگری در این مخزن وصل نیست، پس کپی‌کردن
+یک فایل کافی است.
+
+## استفاده در پروژه خودتان
+
+بدنه `handle()` را بردارید و هر جای دیگری بگذارید. مثلاً در یک جاب که پیامک
+تأیید ثبت‌نام را می‌فرستد:
+
+```php
+namespace App\Jobs;
+
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Http;
+
+class SendVerificationSms implements ShouldQueue
+{
+    use InteractsWithQueue, Queueable, SerializesModels;
+
+    public function __construct(
+        private string $mobile,
+        private string $code,
+    ) {}
+
+    public function handle(): void
+    {
+        $response = Http::acceptJson()
+            ->timeout(30)
+            ->post('https://api.sms-webservice.com/api/V3/SendTokenSingle', [
+                'ApiKey' => config('services.payam_resan.key'),
+                'TemplateKey' => 'verifycode',
+                'Destination' => (int) $this->mobile,
+                'p1' => $this->code,
+            ]);
+
+        if (! $response->json('Success')) {
+            throw new \RuntimeException(
+                "پیامک ارسال نشد: {$response->json('Error')} (کد {$response->json('ErrorCode')})"
+            );
+        }
+    }
+}
+```
+
+سه چیز از نمونه‌ها را نگه دارید: خواندن کلید با `config()`، بررسی `Success`، و
+رسیدگی به `ConnectionException`. در یک جاب، سپردن تلاش دوباره به صف هم همین کار
+را می‌کند.
+
+## چند نکته که وقت‌تان را می‌خرد
+
+**کلید را با `config()` بخوانید، نه با `env()`.** بعد از
+`php artisan config:cache` دیگر سراغ محیط نمی‌رود و `env()` مقدار `null`
+می‌دهد. آن‌وقت درخواست با کلید خالی می‌رود و شما دنبال خطای کلید نامعتبری
+می‌گردید که ربطی به کلیدتان ندارد.
+
+**کد وضعیت HTTP را نخوانید.** سرویس همیشه `200` برمی‌گرداند، حتی وقتی کلید
+اشتباه است، پس `$response->successful()` چیزی ثابت نمی‌کند. تصمیم را از فیلد
+`Success` بگیرید. هر نمونه اینجا همین کار را می‌کند.
+
+**پاکت پاسخ را با `$response->json('Success')` بخوانید.** این شکل از `data_get`
+رد می‌شود، پس پاسخی که پاکت معمول نباشد پیام خوانا می‌دهد نه اخطار کلید ناموجود.
+نشانی اشتباه دقیقاً همین حالت است: `404` می‌دهد با بدنه‌ای که فقط `Message` دارد.
+
+**شماره گیرنده صفر ابتدایی ندارد.** یعنی `9121112222` یا با کد کشور
+`989121112222`. شماره‌ای که با `9` یا `989` شروع نشود کد خطای `13` می‌گیرد.
+حداکثر ۹۹ گیرنده در هر درخواست.
+
+**متن را دوباره encode نکنید.** آرگومان دوم `Http::get()` خودش یک بار این کار را
+می‌کند. اگر پیش از آن هم `urlencode()` بزنید، پیامک با نویسه‌های `%D8` به گوشی
+می‌رسد.
+
+**برای هر گیرنده یک `UserTraceId` یکتا بفرستید.** بعد از یک timeout، این تنها راه
+فهمیدن این است که پیامک ثبت شده یا نه.
+
+**وضعیت پیامک بلافاصله نهایی نیست.** از `0` (در صف سامانه) شروع می‌شود و تا `4`
+(تحویل به گوشی) چند مرحله جلو می‌رود. بین ارسال و استعلام چند دقیقه فاصله بدهید،
+وگرنه به کد خطای `20` می‌خورید.
+
+## امنیت کلید
+
+کلید یک راز است، مثل رمز عبور. هر کسی که داشته باشد می‌تواند از اعتبار شما پیامک
+بفرستد.
+
+- در کد ننویسیدش. در `.env` بگذارید که در `.gitignore` هست.
+- در جاوااسکریپت سمت مرورگر یا در اپلیکیشن موبایل کامپایل‌شده نگذاریدش.
+- برای ارسال، متدهای `POST` را ترجیح بدهید. در `GET` کلید داخل نشانی می‌رود و در
+  لاگ وب‌سرور، تاریخچه مرورگر و هدر `Referer` ثبت می‌شود.
+- اگر جایی لو رفت، از پنل باطلش کنید و کلید تازه بگیرید.
+
+## ساختار
+
+<div dir="rtl">
+
+| مسیر | چه چیزی دارد |
+|---|---|
+| `examples/v3/` | یک دستور آرتیسان مستقل به‌ازای هر عملیات سرویس |
+| `.env.example` | نمونه متغیرهای محیطی |
+
+</div>
+
+عدد `v3` در مسیر عمدی است. نسخه تازه سرویس یعنی پوشه `examples/v<n>/` تازه، و
+پوشه موجود دست‌نخورده می‌ماند.
+
+## مستندات و پشتیبانی
+
+راهنمای کامل وب‌سرویس در [docs.payam-resan.com](https://docs.payam-resan.com)
+است. توصیف ماشین‌خوان OpenAPI هم در
+[sms-webservice-spec](https://github.com/Mojeshahr/sms-webservice-spec).
+
+سؤال یا خطایی هست؟ [issue باز کنید](https://github.com/Mojeshahr/laravel-sms-webservice/issues)
+یا با [پشتیبانی](https://payam-resan.com) تماس بگیرید.
+
+## مجوز
+
+منتشرشده با مجوز MIT. متن کامل در [`LICENSE`](LICENSE).
+
+<br>
+<div align="center">
+  <sub>
+    <img src=".github/assets/logo.svg" width="16" height="16" alt="" align="top">
+    &nbsp;<b>پنل پیامکی پیام رسان - موج شهر</b>&nbsp;
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mojeshahr-dark.svg">
+      <img src=".github/assets/mojeshahr-light.svg" width="16" height="16" alt="" align="top">
+    </picture>
+  </sub>
+  <br>
+  <sub>
+    <a href="https://payam-resan.com">payam-resan.com</a>
+    &nbsp;·&nbsp;
+    <a href="https://mojeshahr.ir">mojeshahr.ir</a>
+  </sub>
+</div>
