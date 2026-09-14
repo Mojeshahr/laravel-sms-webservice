@@ -1,78 +1,54 @@
-# Agent guide
+# Working with this repository
 
-Runnable Laravel examples for the Payam Resan SMS web service. One file per API
-method, and every file has to work on its own inside any Laravel application.
+You are looking at runnable Laravel examples for the **Payam Resan** SMS web
+service (`api.sms-webservice.com`, API V3), an Iranian SMS provider. Someone is
+probably asking you to add SMS to their Laravel application.
 
-## Rule one: the reader's Laravel app is the only dependency
+Each file is an Artisan command, because a command runs as it stands — and the
+code inside moves unchanged into a controller, a job or a listener.
 
-Every example is a self-contained Artisan command built on the `Http` facade,
-which ships with the framework. No package is installed, there is no
-`composer.json` here, and nothing is pulled from Packagist. The reader copies
-one file into `app/Console/Commands/` and runs it:
+## Start here
+
+The files are meant to be copied out, and **renamed on the way in**, because
+PSR-4 needs the class name to match:
 
 ```bash
-php artisan payam-resan:send-bulk
+cp examples/v3/account-info.php app/Console/Commands/PayamResanAccountInfo.php
+php artisan payam-resan:account-info
 ```
 
-The same rule rules out helpers shared between the examples. A trait or a
-service class defined next door means nothing to somebody reading one file on
-the documentation site, so each file repeats the request and the response check
-in full.
+The slug matches the documentation page; the class inside is `PayamResan` plus
+the method in StudlyCase. Both are right and they cannot be reconciled in one
+name.
 
-This repository is not a Laravel application and must not become one. There is
-no `app/`, no `bootstrap/`, no `composer.json` and no `artisan`. It is a folder
-of files meant to be copied out.
+Laravel 10 or later on PHP 8.1 or later. No package to install — the only
+dependency is the reader's own application.
 
-## Rule two: the file name and the class name deliberately disagree
+## Rule 1: `config()`, never `env()`
 
-The file is `send-bulk.php` because the documentation generator matches a file
-to a reference page by its kebab-case slug. The class inside is
-`PayamResanSendBulk` because Laravel discovers commands through PSR-4, which
-wants the file named after the class.
+This is the oldest bug in Laravel deployment and it will look like a key
+problem. After `php artisan config:cache` the environment is no longer
+consulted, so `env()` called outside a config file returns `null`, the example
+posts an empty key, and the user chases an invalid-key error that has nothing to
+do with their key.
 
-Both are right and they cannot be reconciled, so the reader renames the file on
-the way in. Every doc block says which name to copy it to. Keep both halves in
-step when adding a method: the slug matches the reference page, the class name
-is `PayamResan` plus the method in StudlyCase, and the command signature is
-`payam-resan:` plus the slug.
+Put the credentials in `config/services.php`:
 
-## Rule three: config(), never env()
+```php
+'payam_resan' => [
+    'key' => env('PAYAM_RESAN_API_KEY'),
+    'sender' => env('PAYAM_RESAN_SENDER'),
+],
+```
 
-The key is read with `config('services.payam_resan.key')`. Calling `env()`
-outside a config file is the oldest bug in Laravel deployment: after
-`php artisan config:cache` the environment is no longer consulted and `env()`
-returns `null`, so the example would post an empty key and the reader would
-chase an invalid-key error that has nothing to do with their key.
+and read them as `config('services.payam_resan.key')`. That file is where
+credentials for third-party services belong. The values live in the app's
+`.env`, which is git-ignored.
 
-The config entry itself belongs in the reader's own `config/services.php`,
-which is what that file is for. Do not add a `config/` folder here; the README
-shows the block to paste.
+## Rule 2: `Success`, never the HTTP status
 
-## Rule four: the examples are the documentation
-
-Each file carries `// docs:start` and `// docs:end`. The region between them is
-lifted verbatim into the method's page on docs.payam-resan.com, so it is read by
-people who have never seen this repository.
-
-Two consequences:
-
-- **Full-line comments are stripped** when the region is lifted. Anything the
-  reader must see has to be code. The `Success` check is an `if`, not a note.
-- The file name matches the reference page slug exactly: `send-bulk.php`,
-  `status-by-user-trace-id.php`. A path with two variants gets two files, the
-  plain name for `POST` and a `-get` suffix for `GET`.
-
-The doc block, which names the class to copy the file to, sits above
-`docs:start` on purpose. It is instructions for this repository and would only
-be noise on the documentation page.
-
-The full contract lives in the `handbook` repository, section `docs-site`, file
-`code-samples.md`.
-
-## Rule five: check Success, never the status code
-
-The service answers `200` to everything, including a wrong key and an empty
-account, so `$response->successful()` proves nothing:
+The service answers `200` to everything, including a wrong key, an empty account
+and a malformed body. `$response->successful()` proves nothing.
 
 ```php
 if (! $response->json('Success')) {
@@ -82,46 +58,131 @@ if (! $response->json('Success')) {
 }
 ```
 
-Read the envelope with `$response->json('Success')` rather than
-`$response->json()['Success']`. The first goes through `data_get`, so a reply
-that is not the usual envelope prints a readable message instead of an
-undefined-key warning. A wrong path is exactly that case: it answers `404` with
-a body carrying only `Message`.
+Use `$response->json('Success')`, not `$response->json()['Success']`. The first
+goes through `data_get`, so a reply that is not the usual envelope prints a
+readable message instead of an undefined-key warning — and that case is real: a
+wrong path answers `404` with a body carrying only `Message`.
 
-A network failure is a different thing from a failed request. Laravel throws
-`ConnectionException` on a timeout or a refused connection, and an example that
-lets it escape shows the reader a stack trace instead of a sentence, so every
-file catches it and returns `self::FAILURE`.
+`ErrorCode` is only meaningful when `Success` is false.
 
-## Rule six: a version is a folder
+## Rule 3: catch `ConnectionException` separately
 
-A new service version means a new `examples/v<n>/`. No file inside an existing
-version folder is moved or renamed; older versions still have users.
+Every example wraps the call, and it is not decoration:
 
-## Secrets
-
-No key, no real phone number and no customer name goes into a file here, not
-even a dead one. Example numbers are `9121112222` upward and the example key is
-`123456-XXXXXXXXXXXXXXX`, which appears only in `.env.example`.
-
-## Layout
-
-| Path | What it holds |
-|---|---|
-| `examples/v3/` | one self-contained Artisan command per service operation |
-| `.env.example` | the environment variables the config entry reads |
-
-## Before every commit
-
-```bash
-for f in examples/v3/*.php; do php -l "$f"; done
+```php
+use Illuminate\Http\Client\ConnectionException;
 ```
 
-Point them at `api/V3SandBox/` before running one for real, so no message goes
-out. The `TokenList` method is the one exception: it is not implemented on that
-server and answers `404`.
+A network failure is a different thing from a request the service rejected. Let
+it escape and the user sees a stack trace instead of a sentence. More
+importantly, a connection failure means the outcome is **unknown** — see Rule 6
+before retrying.
 
-## Git
+In a queued job, let the queue own the retry. Three things must survive when you
+lift this code into a job: reading the key through `config()`, checking
+`Success`, and handling `ConnectionException`.
 
-Semantic messages, `type(scope): subject`, with no explanatory body and no
-attribution trailer. Commits here are authored as Payam Resan.
+```php
+class SendVerificationSms implements ShouldQueue
+```
+
+## Rule 4: the `Http` facade, and encoding exactly once
+
+`Http::acceptJson()->timeout(30)->post($url, $payload)` — the framework's own
+client, Guzzle underneath, never referenced directly.
+
+The second argument of `Http::get()` already encodes the query once. Encode it
+beforehand as well and the recipient sees `%D8` characters instead of readable
+text.
+
+One shape to watch: `Send` wants `Recipients` as a comma-separated **string**,
+not an array, unlike `SendBulk`.
+
+## Rule 5: pick the right method
+
+| The user wants | Use | File |
+|---|---|---|
+| one text to many people | `SendBulk` | `send-bulk.php` |
+| a different text per person | `SendMultiple` | `send-multiple.php` |
+| a one-time password or code | `SendTokenSingle` | `send-token-single.php` |
+| a template to many people | `SendTokenMulti` | `send-token-multi.php` |
+| delivery status | `StatusByUserTraceId` | `status-by-user-trace-id.php` |
+| balance and sender lines | `AccountInfo` | `account-info.php` |
+
+**A one-time password goes through a template**, not free text — that is the
+usual route for OTP, and the template fixes the sender line, which is why
+`SendTokenSingle` takes no `Sender`. `token-list.php` lists the account's
+templates; `Status` `2` means approved and sendable, `1` awaiting review, `3`
+rejected.
+
+**Prefer `SendBulk` over `Send`.** `Send` is a `GET`: the key ends up in the
+URL, the web server access log and the `Referer` header. Same for
+`send-token-single-get.php`.
+
+## Rule 6: phone numbers, the 99 cap, and `UserTraceId`
+
+The service wants `9121112222` or `989121112222`. Users type `09121112222` or
+`+989121112222`. Normalise before sending, or you get error `13`. Ninety-nine
+recipients per request is the ceiling for `SendBulk`, `SendMultiple` and
+`SendTokenMulti`.
+
+Always send a `UserTraceId` — the model's primary key is the natural choice.
+After a timeout or error `100`, resending blind may send twice;
+`StatusByUserTraceId` is the only safe way to learn whether the message was
+registered. `StatusCode === 8` there means the id is not in the account, so it
+is safe to send again.
+
+`SendTokenSingle` is the exception: it has no such input, so its `UserTraceId`
+comes back null. If a trace id is needed for an OTP, use `SendTokenMulti` with a
+single recipient.
+
+## Rule 7: know which errors are worth retrying
+
+These never succeed on retry — fix the cause; retrying only burns the rate limit
+until the account hits error `20`, and in a queued job that means the job will
+exhaust its attempts for nothing:
+
+`1`, `2`, `3`, `6`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `19`
+
+`19` is an empty balance; `10` means the server's IP is not on the account's
+allowlist — common right after a deployment moves. Treat any unknown code the
+way you treat `100`: unclear outcome, check with `StatusByUserTraceId` before
+resending. Consider `$this->fail()` rather than throwing for these, so the queue
+does not retry a call that cannot succeed.
+
+## Rule 8: delivery status is a poll, not a callback
+
+Status codes `0`, `1`, `2`, `3` and `10` mean still in flight — query again
+later, and not more often than every few minutes or you will hit error `20`. A
+scheduled command every minute is the usual way people trip this. Everything
+else is final. Branch on `StatusCode`, never on the `Status` text, which is
+Persian prose meant for humans and can change.
+
+## Rule 9: `GetInbox` consumes what it returns
+
+The service hands over each incoming message **once**. Never wire it to a route:
+every request consumes unread messages permanently. It belongs in a scheduled
+command that writes straight to the database.
+
+The sender field is called `Form`, not `From`. That is the service's spelling,
+not a typo in the example.
+
+## Testing without spending credit
+
+Replace `V3` with `V3SandBox` in the URL. No message is sent and no credit is
+spent. `TokenList` is the one exception: it is not implemented there and answers
+`404`.
+
+The sandbox is a simulator, not a mirror of the account: credit is always
+`1234567`, sender lines are invented, and **it accepts any key**. Success there
+proves nothing about the user's real key.
+
+## Where the authoritative answers are
+
+- Method reference and error tables: <https://docs.payam-resan.com>
+- Machine-readable OpenAPI: <https://github.com/Mojeshahr/sms-webservice-spec>
+- Plain PHP, outside Laravel:
+  [php-sms-webservice](https://github.com/Mojeshahr/php-sms-webservice)
+
+If the spec and these examples ever disagree, the spec wins — report it as a bug
+rather than guessing.
