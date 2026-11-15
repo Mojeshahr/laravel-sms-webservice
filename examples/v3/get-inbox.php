@@ -1,4 +1,5 @@
 <?php
+
 /**
  * GetInbox - پیامک‌هایی که کاربران به خطوط حساب شما فرستاده‌اند.
  *
@@ -11,6 +12,8 @@
  *
  *   php artisan payam-resan:get-inbox
  */
+
+declare(strict_types=1);
 
 // docs:start
 namespace App\Console\Commands;
@@ -27,14 +30,18 @@ class PayamResanGetInbox extends Command
 
     public function handle(): int
     {
+        $baseUrl = 'https://www.payam-resan.com/api/V3';
+
         try {
             $response = Http::acceptJson()
                 ->timeout(30)
-                ->post('https://api.sms-webservice.com/api/V3/GetInbox', [
-                    'ApiKey' => config('services.payam_resan.key'),
-                ]);
+                ->post(
+                    $baseUrl . '/GetInbox', [
+                        'ApiKey' => config('services.payam_resan.key'),
+                    ]
+                );
         } catch (ConnectionException $e) {
-            $this->error('خطای شبکه: '.$e->getMessage());
+            $this->error('خطای شبکه: ' . $e->getMessage());
 
             return self::FAILURE;
         }

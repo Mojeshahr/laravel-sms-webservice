@@ -1,4 +1,5 @@
 <?php
+
 /**
  * SendBulk - یک متن به چند گیرنده، هر کدام با شناسه پی‌گیری خودتان.
  *
@@ -11,6 +12,8 @@
  *
  *   php artisan payam-resan:send-bulk
  */
+
+declare(strict_types=1);
 
 // docs:start
 namespace App\Console\Commands;
@@ -27,24 +30,28 @@ class PayamResanSendBulk extends Command
 
     public function handle(): int
     {
+        $baseUrl = 'https://www.payam-resan.com/api/V3';
+
         try {
             $response = Http::acceptJson()
                 ->timeout(30)
-                ->post('https://api.sms-webservice.com/api/V3/SendBulk', [
-                    'ApiKey' => config('services.payam_resan.key'),
-                    'Sender' => (int) config('services.payam_resan.sender'),
-                    'Text' => 'سفارش شما ثبت شد.',
+                ->post(
+                    $baseUrl . '/SendBulk', [
+                        'ApiKey' => config('services.payam_resan.key'),
+                        'Sender' => (int) config('services.payam_resan.sender'),
+                        'Text' => 'سفارش شما ثبت شد.',
 
-                    // حداکثر ۹۹ گیرنده. UserTraceId شناسه خودتان است و در
-                    // گزارش‌گیری بعدی همان را پس می‌گیرید، پس معمولاً کلید
-                    // رکورد پایگاه داده.
-                    'Recipients' => [
-                        ['Destination' => 9121112222, 'UserTraceId' => 1001],
-                        ['Destination' => 9121113333, 'UserTraceId' => 1002],
-                    ],
-                ]);
+                        // حداکثر ۹۹ گیرنده. UserTraceId شناسه خودتان است و در
+                        // گزارش‌گیری بعدی همان را پس می‌گیرید، پس معمولاً کلید
+                        // رکورد پایگاه داده.
+                        'Recipients' => [
+                            ['Destination' => 9121112222, 'UserTraceId' => 1001],
+                            ['Destination' => 9121113333, 'UserTraceId' => 1002],
+                        ],
+                    ]
+                );
         } catch (ConnectionException $e) {
-            $this->error('خطای شبکه: '.$e->getMessage());
+            $this->error('خطای شبکه: ' . $e->getMessage());
 
             return self::FAILURE;
         }

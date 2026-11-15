@@ -1,4 +1,5 @@
 <?php
+
 /**
  * SendMultiple - متن و خط فرستنده جدا برای هر گیرنده.
  *
@@ -10,6 +11,8 @@
  *
  *   php artisan payam-resan:send-multiple
  */
+
+declare(strict_types=1);
 
 // docs:start
 namespace App\Console\Commands;
@@ -26,32 +29,36 @@ class PayamResanSendMultiple extends Command
 
     public function handle(): int
     {
+        $baseUrl = 'https://www.payam-resan.com/api/V3';
+
         $sender = (int) config('services.payam_resan.sender');
 
         try {
             $response = Http::acceptJson()
                 ->timeout(30)
-                ->post('https://api.sms-webservice.com/api/V3/SendMultiple', [
-                    'ApiKey' => config('services.payam_resan.key'),
+                ->post(
+                    $baseUrl . '/SendMultiple', [
+                        'ApiKey' => config('services.payam_resan.key'),
 
-                    // حداکثر ۹۹ گیرنده، هر کدام با متن خودش.
-                    'Recipients' => [
-                        [
-                            'Sender' => $sender,
-                            'Destination' => 9121112222,
-                            'Text' => 'آقای محمدی، سفارش شما ارسال شد.',
-                            'UserTraceId' => 1001,
+                        // حداکثر ۹۹ گیرنده، هر کدام با متن خودش.
+                        'Recipients' => [
+                            [
+                                'Sender' => $sender,
+                                'Destination' => 9121112222,
+                                'Text' => 'آقای محمدی، سفارش شما ارسال شد.',
+                                'UserTraceId' => 1001,
+                            ],
+                            [
+                                'Sender' => $sender,
+                                'Destination' => 9121113333,
+                                'Text' => 'خانم رضایی، سفارش شما ارسال شد.',
+                                'UserTraceId' => 1002,
+                            ],
                         ],
-                        [
-                            'Sender' => $sender,
-                            'Destination' => 9121113333,
-                            'Text' => 'خانم رضایی، سفارش شما ارسال شد.',
-                            'UserTraceId' => 1002,
-                        ],
-                    ],
-                ]);
+                    ]
+                );
         } catch (ConnectionException $e) {
-            $this->error('خطای شبکه: '.$e->getMessage());
+            $this->error('خطای شبکه: ' . $e->getMessage());
 
             return self::FAILURE;
         }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * TokenList - قالب‌های حساب، با کلید و متن و وضعیت تأییدشان.
  *
@@ -10,6 +11,8 @@
  *
  *   php artisan payam-resan:token-list
  */
+
+declare(strict_types=1);
 
 // docs:start
 namespace App\Console\Commands;
@@ -26,14 +29,18 @@ class PayamResanTokenList extends Command
 
     public function handle(): int
     {
+        $baseUrl = 'https://www.payam-resan.com/api/V3';
+
         try {
             $response = Http::acceptJson()
                 ->timeout(30)
-                ->post('https://api.sms-webservice.com/api/V3/TokenList', [
-                    'ApiKey' => config('services.payam_resan.key'),
-                ]);
+                ->post(
+                    $baseUrl . '/TokenList', [
+                        'ApiKey' => config('services.payam_resan.key'),
+                    ]
+                );
         } catch (ConnectionException $e) {
-            $this->error('خطای شبکه: '.$e->getMessage());
+            $this->error('خطای شبکه: ' . $e->getMessage());
 
             return self::FAILURE;
         }

@@ -64,6 +64,7 @@ Two consequences:
 - The file name matches the reference page slug exactly: `send-bulk.php`,
   `status-by-user-trace-id.php`. A path with two variants gets two files, the
   plain name for `POST` and a `-get` suffix for `GET`.
+- Keep the marker lines exactly `// docs:start` and `// docs:end`.
 
 The doc block, which names the class to copy the file to, sits above
 `docs:start` on purpose. It is instructions for this repository and would only
@@ -116,13 +117,38 @@ even a dead one. Example numbers are `9121112222` upward and the example key is
 
 ## Before every commit
 
+Use the same PHPCS rules as the approved plain PHP examples: PSR-12 and short
+arrays (`[]`), configured in `phpcs.xml.dist`. Keep Laravel's HTTP facade and
+`config()` credential reads. Each command hardcodes
+`$baseUrl = 'https://www.payam-resan.com/api/V3'` inside `handle()` and appends
+`/<Method>`; no base URL environment setting or shared helper is needed.
+
 ```bash
+phpcs
 for f in examples/v3/*.php; do php -l "$f"; done
+php -l tests/v3-examples.php
 ```
 
-Point them at `api/V3SandBox/` before running one for real, so no message goes
-out. The `TokenList` method is the one exception: it is not implemented on that
-server and answers `404`.
+Run PHPCS from the repository root so it discovers the local ruleset. Configure
+editor integrations to use it as well; WordPress standards do not apply.
+
+Run the offline regression checks using the autoloader from an existing Laravel
+application. They use an isolated config container and Laravel's `Http::fake()`;
+the application's `.env`, boot process, and actual API credentials are not used:
+
+```bash
+php tests/v3-examples.php /path/to/laravel-app/vendor/autoload.php
+```
+
+The checks cover all 13 commands, request methods and encoding, the new concat
+fields, success and failure exits, HTTP 200 API errors, connection failures,
+unexpected JSON/non-JSON replies, HTTP 429, nullable response fields, and delivery
+and template status branches. Unexpected outbound requests are blocked. No
+Laravel application or Composer dependency files belong in this repository.
+
+For manual sandbox checks, set the command's hardcoded `$baseUrl` to
+`https://www.payam-resan.com/api/V3SandBox`, without a trailing slash. No message
+goes out or credit is spent. `TokenList` returns mock templates there.
 
 ## Git
 

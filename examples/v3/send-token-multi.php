@@ -1,4 +1,5 @@
 <?php
+
 /**
  * SendTokenMulti - یک قالب، چند گیرنده، مقادیر متفاوت.
  *
@@ -11,6 +12,8 @@
  *
  *   php artisan payam-resan:send-token-multi
  */
+
+declare(strict_types=1);
 
 // docs:start
 namespace App\Console\Commands;
@@ -27,28 +30,32 @@ class PayamResanSendTokenMulti extends Command
 
     public function handle(): int
     {
+        $baseUrl = 'https://www.payam-resan.com/api/V3';
+
         // قالب نمونه: «مرسوله شما از {2} تحویل پست شد. بارکد مرسوله پستی: {1}»
         try {
             $response = Http::acceptJson()
                 ->timeout(30)
-                ->post('https://api.sms-webservice.com/api/V3/SendTokenMulti', [
-                    'ApiKey' => config('services.payam_resan.key'),
-                    'TemplateKey' => 'postcode',
-                    'Recipients' => [
-                        [
-                            'Destination' => 9121112222,
-                            'UserTraceId' => 1001,
-                            'Parameters' => ['BARCODE-AAA', 'شیراز'],
+                ->post(
+                    $baseUrl . '/SendTokenMulti', [
+                        'ApiKey' => config('services.payam_resan.key'),
+                        'TemplateKey' => 'postcode',
+                        'Recipients' => [
+                            [
+                                'Destination' => 9121112222,
+                                'UserTraceId' => 1001,
+                                'Parameters' => ['BARCODE-AAA', 'شیراز'],
+                            ],
+                            [
+                                'Destination' => 9121113333,
+                                'UserTraceId' => 1002,
+                                'Parameters' => ['BARCODE-BBB', 'تبریز'],
+                            ],
                         ],
-                        [
-                            'Destination' => 9121113333,
-                            'UserTraceId' => 1002,
-                            'Parameters' => ['BARCODE-BBB', 'تبریز'],
-                        ],
-                    ],
-                ]);
+                    ]
+                );
         } catch (ConnectionException $e) {
-            $this->error('خطای شبکه: '.$e->getMessage());
+            $this->error('خطای شبکه: ' . $e->getMessage());
 
             return self::FAILURE;
         }

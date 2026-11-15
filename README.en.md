@@ -64,9 +64,11 @@ Laravel's own `Http` client does all the work.
 
 ## Before you send for real
 
-There is a sandbox server that answers like the production one but sends no
-message and spends no credit. Replace `V3` in the URL with `V3SandBox`. The one
-exception is `TokenList`, which is not implemented there.
+Each command hardcodes `$baseUrl = 'https://www.payam-resan.com/api/V3'` in
+`handle()`. To test without sending SMS or spending credit, change that value
+to `https://www.payam-resan.com/api/V3SandBox`. Keep the version path and omit
+the trailing slash. `TokenList` returns mock templates there; use production
+to list your account's actual templates.
 
 ## The methods
 
@@ -79,10 +81,20 @@ exception is `TokenList`, which is not implemented there.
 | [token-list.php](examples/v3/token-list.php) | `TokenList` | Your templates and their approval status |
 | [send-token-single.php](examples/v3/send-token-single.php) | `SendTokenSingle` | Send a template to one number |
 | [send-token-single-get.php](examples/v3/send-token-single-get.php) | `SendTokenSingle` | The same, over `GET` |
+| [send-token-single-concat-param.php](examples/v3/send-token-single-concat-param.php) | `SendTokenSingleConcatParam` | Send a template with semicolon-separated values |
+| [send-token-single-concat-param-get.php](examples/v3/send-token-single-concat-param-get.php) | `SendTokenSingleConcatParam` | The same, over `GET` |
 | [send-token-multi.php](examples/v3/send-token-multi.php) | `SendTokenMulti` | One template, many recipients |
 | [status-by-id.php](examples/v3/status-by-id.php) | `StatusById` | Delivery status by the service's id |
 | [status-by-user-trace-id.php](examples/v3/status-by-user-trace-id.php) | `StatusByUserTraceId` | Delivery status by your own id |
 | [get-inbox.php](examples/v3/get-inbox.php) | `GetInbox` | Messages people sent to your lines |
+
+`SendTokenSingleConcatParam` has the same purpose as `SendTokenSingle`, but
+passes the template values in one lowercase `p` string, separated by `;`,
+instead of `p1` through `p10`. Both examples use the `postcode` template and
+`BARCODE-AAA;شیراز`: the barcode fills `{1}` and the city fills `{2}`, even
+when `{2}` appears first in the template text. Replace the template key and
+values with your account's approved template. The GET example passes the
+values directly to `Http::get()` so Laravel encodes them exactly once.
 
 ## Why an Artisan command
 
@@ -118,9 +130,11 @@ class SendVerificationSms implements ShouldQueue
 
     public function handle(): void
     {
+        $baseUrl = 'https://www.payam-resan.com/api/V3';
+
         $response = Http::acceptJson()
             ->timeout(30)
-            ->post('https://api.sms-webservice.com/api/V3/SendTokenSingle', [
+            ->post($baseUrl . '/SendTokenSingle', [
                 'ApiKey' => config('services.payam_resan.key'),
                 'TemplateKey' => 'verifycode',
                 'Destination' => (int) $this->mobile,
@@ -189,6 +203,7 @@ credit.
 |---|---|
 | `examples/v3/` | One self-contained Artisan command per service operation |
 | `.env.example` | A template for the environment variables |
+| `tests/v3-examples.php` | Offline checks using a Laravel application's autoloader; see [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 The `v3` in the path is deliberate. A new version of the service means a new
 `examples/v<n>/`, with the existing folder left alone.

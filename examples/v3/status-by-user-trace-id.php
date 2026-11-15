@@ -1,4 +1,5 @@
 <?php
+
 /**
  * StatusByUserTraceId - وضعیت پیامک با شناسه‌هایی که خودتان داده‌اید.
  *
@@ -11,6 +12,8 @@
  *
  *   php artisan payam-resan:status-by-user-trace-id
  */
+
+declare(strict_types=1);
 
 // docs:start
 namespace App\Console\Commands;
@@ -27,15 +30,19 @@ class PayamResanStatusByUserTraceId extends Command
 
     public function handle(): int
     {
+        $baseUrl = 'https://www.payam-resan.com/api/V3';
+
         try {
             $response = Http::acceptJson()
                 ->timeout(30)
-                ->post('https://api.sms-webservice.com/api/V3/StatusByUserTraceId', [
-                    'ApiKey' => config('services.payam_resan.key'),
-                    'UserTraceIds' => [1001, 1002],
-                ]);
+                ->post(
+                    $baseUrl . '/StatusByUserTraceId', [
+                        'ApiKey' => config('services.payam_resan.key'),
+                        'UserTraceIds' => [1001, 1002],
+                    ]
+                );
         } catch (ConnectionException $e) {
-            $this->error('خطای شبکه: '.$e->getMessage());
+            $this->error('خطای شبکه: ' . $e->getMessage());
 
             return self::FAILURE;
         }

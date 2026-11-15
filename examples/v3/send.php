@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Send - ساده‌ترین ارسال، یک متن به چند شماره با یک درخواست GET.
  *
@@ -10,6 +11,8 @@
  *
  *   php artisan payam-resan:send
  */
+
+declare(strict_types=1);
 
 // docs:start
 namespace App\Console\Commands;
@@ -26,22 +29,26 @@ class PayamResanSend extends Command
 
     public function handle(): int
     {
+        $baseUrl = 'https://www.payam-resan.com/api/V3';
+
         try {
             // آرگومان دوم get را خود لاراول دقیقاً یک بار url-encode می‌کند.
             // اگر متن را پیش از این هم urlencode کنید، پیامک با نویسه‌های
             // %D8 به گوشی می‌رسد.
             $response = Http::acceptJson()
                 ->timeout(30)
-                ->get('https://api.sms-webservice.com/api/V3/Send', [
-                    'ApiKey' => config('services.payam_resan.key'),
-                    'Sender' => (int) config('services.payam_resan.sender'),
-                    'Text' => 'کد تأیید شما ۱۲۳۴۵۶ است',
+                ->get(
+                    $baseUrl . '/Send', [
+                        'ApiKey' => config('services.payam_resan.key'),
+                        'Sender' => (int) config('services.payam_resan.sender'),
+                        'Text' => 'کد تأیید شما ۱۲۳۴۵۶ است',
 
-                    // رشته جداشده با کاما، نه آرایه. حداکثر ۹۹ شماره.
-                    'Recipients' => '9121112222,9121113333',
-                ]);
+                        // رشته جداشده با کاما، نه آرایه. حداکثر ۹۹ شماره.
+                        'Recipients' => '9121112222,9121113333',
+                    ]
+                );
         } catch (ConnectionException $e) {
-            $this->error('خطای شبکه: '.$e->getMessage());
+            $this->error('خطای شبکه: ' . $e->getMessage());
 
             return self::FAILURE;
         }

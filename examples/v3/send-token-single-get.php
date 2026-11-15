@@ -1,4 +1,5 @@
 <?php
+
 /**
  * SendTokenSingle با GET - همان ارسال قالب، با ورودی در نشانی.
  *
@@ -11,6 +12,8 @@
  *
  *   php artisan payam-resan:send-token-single-get
  */
+
+declare(strict_types=1);
 
 // docs:start
 namespace App\Console\Commands;
@@ -27,17 +30,21 @@ class PayamResanSendTokenSingleGet extends Command
 
     public function handle(): int
     {
+        $baseUrl = 'https://www.payam-resan.com/api/V3';
+
         try {
             $response = Http::acceptJson()
                 ->timeout(30)
-                ->get('https://api.sms-webservice.com/api/V3/SendTokenSingle', [
-                    'ApiKey' => config('services.payam_resan.key'),
-                    'TemplateKey' => 'verifycode',
-                    'Destination' => 9121112222,
-                    'p1' => '123456',
-                ]);
+                ->get(
+                    $baseUrl . '/SendTokenSingle', [
+                        'ApiKey' => config('services.payam_resan.key'),
+                        'TemplateKey' => 'verifycode',
+                        'Destination' => 9121112222,
+                        'p1' => '123456',
+                    ]
+                );
         } catch (ConnectionException $e) {
-            $this->error('خطای شبکه: '.$e->getMessage());
+            $this->error('خطای شبکه: ' . $e->getMessage());
 
             return self::FAILURE;
         }

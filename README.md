@@ -62,29 +62,42 @@ php artisan payam-resan:account-info
 
 ## پیش از ارسال واقعی
 
-یک سرور آزمایشی هست که مثل سرور عملیاتی جواب می‌دهد ولی پیامکی نمی‌فرستد و
-اعتباری مصرف نمی‌کند. کافی است `V3` در نشانی را با `V3SandBox` عوض کنید. تنها
-استثنا `TokenList` است که روی آن سرور پیاده نشده.
+نشانی پایه در متد `handle()` هر دستور مستقیماً با مقدار `$baseUrl` برابر
+`https://www.payam-resan.com/api/V3` نوشته شده است. برای آزمون بدون ارسال
+پیامک و مصرف اعتبار، همین مقدار را به `https://www.payam-resan.com/api/V3SandBox`
+تغییر دهید. مسیر نسخه را نگه دارید و اسلش پایانی نگذارید. متد `TokenList` در
+سرور آزمایشی قالب‌های ساختگی برمی‌گرداند؛ برای دیدن قالب‌های واقعی حساب، سرور
+عملیاتی را به کار ببرید.
 
 ## متدها
 
 <div dir="rtl">
 
-| نمونه | متد | کار |
-|---|---|---|
-| [account-info.php](examples/v3/account-info.php) | `AccountInfo` | اعتبار و خطوط فعال |
-| [send.php](examples/v3/send.php) | `Send` | ارسال ساده با `GET` |
-| [send-bulk.php](examples/v3/send-bulk.php) | `SendBulk` | یک متن به چند گیرنده، با شناسه پی‌گیری |
-| [send-multiple.php](examples/v3/send-multiple.php) | `SendMultiple` | متن جدا برای هر گیرنده |
-| [token-list.php](examples/v3/token-list.php) | `TokenList` | فهرست قالب‌ها |
-| [send-token-single.php](examples/v3/send-token-single.php) | `SendTokenSingle` | ارسال قالب به یک شماره |
-| [send-token-single-get.php](examples/v3/send-token-single-get.php) | `SendTokenSingle` | همان، با `GET` |
-| [send-token-multi.php](examples/v3/send-token-multi.php) | `SendTokenMulti` | یک قالب، چند گیرنده |
-| [status-by-id.php](examples/v3/status-by-id.php) | `StatusById` | وضعیت با شناسه سامانه |
-| [status-by-user-trace-id.php](examples/v3/status-by-user-trace-id.php) | `StatusByUserTraceId` | وضعیت با شناسه خودتان |
-| [get-inbox.php](examples/v3/get-inbox.php) | `GetInbox` | پیامک‌های رسیده |
+| نمونه                                                                                        | متد                          | کار                                        |
+| -------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------ |
+| [account-info.php](examples/v3/account-info.php)                                             | `AccountInfo`                | اعتبار و خطوط فعال                         |
+| [send.php](examples/v3/send.php)                                                             | `Send`                       | ارسال ساده با `GET`                        |
+| [send-bulk.php](examples/v3/send-bulk.php)                                                   | `SendBulk`                   | یک متن به چند گیرنده، با شناسه پی‌گیری     |
+| [send-multiple.php](examples/v3/send-multiple.php)                                           | `SendMultiple`               | متن جدا برای هر گیرنده                     |
+| [token-list.php](examples/v3/token-list.php)                                                 | `TokenList`                  | فهرست قالب‌ها                              |
+| [send-token-single.php](examples/v3/send-token-single.php)                                   | `SendTokenSingle`            | ارسال قالب به یک شماره                     |
+| [send-token-single-get.php](examples/v3/send-token-single-get.php)                           | `SendTokenSingle`            | همان، با `GET`                             |
+| [send-token-single-concat-param.php](examples/v3/send-token-single-concat-param.php)         | `SendTokenSingleConcatParam` | ارسال قالب با مقادیر جداشده با نقطه‌ویرگول |
+| [send-token-single-concat-param-get.php](examples/v3/send-token-single-concat-param-get.php) | `SendTokenSingleConcatParam` | همان، با `GET`                             |
+| [send-token-multi.php](examples/v3/send-token-multi.php)                                     | `SendTokenMulti`             | یک قالب، چند گیرنده                        |
+| [status-by-id.php](examples/v3/status-by-id.php)                                             | `StatusById`                 | وضعیت با شناسه سامانه                      |
+| [status-by-user-trace-id.php](examples/v3/status-by-user-trace-id.php)                       | `StatusByUserTraceId`        | وضعیت با شناسه خودتان                      |
+| [get-inbox.php](examples/v3/get-inbox.php)                                                   | `GetInbox`                   | پیامک‌های رسیده                            |
 
 </div>
+
+متد `SendTokenSingleConcatParam` همان کاربرد `SendTokenSingle` را دارد، ولی
+به‌جای `p1` تا `p10`، مقدارهای قالب را در رشته `p` با جداکننده `;` می‌گیرد.
+هر دو نمونه از قالب `postcode` و مقدار `BARCODE-AAA;شیراز` استفاده می‌کنند:
+بارکد به جای‌گاه `{1}` و شهر به `{2}` می‌رود، حتی اگر `{2}` در متن قالب زودتر
+آمده باشد. کلید و مقدارها را با قالب تأییدشده حساب خودتان جایگزین کنید. نمونه
+GET مقدارها را مستقیم به `Http::get()` می‌دهد تا لاراول فقط یک بار آن‌ها را
+encode کند.
 
 ## چرا دستور آرتیسان
 
@@ -120,14 +133,18 @@ class SendVerificationSms implements ShouldQueue
 
     public function handle(): void
     {
+        $baseUrl = 'https://www.payam-resan.com/api/V3';
+
         $response = Http::acceptJson()
             ->timeout(30)
-            ->post('https://api.sms-webservice.com/api/V3/SendTokenSingle', [
+            ->post(
+              $baseUrl . '/SendTokenSingle', [
                 'ApiKey' => config('services.payam_resan.key'),
                 'TemplateKey' => 'verifycode',
                 'Destination' => (int) $this->mobile,
                 'p1' => $this->code,
-            ]);
+              ]
+            );
 
         if (! $response->json('Success')) {
             throw new \RuntimeException(
@@ -187,10 +204,11 @@ class SendVerificationSms implements ShouldQueue
 
 <div dir="rtl">
 
-| مسیر | چه چیزی دارد |
-|---|---|
-| `examples/v3/` | یک دستور آرتیسان مستقل به‌ازای هر عملیات سرویس |
-| `.env.example` | نمونه متغیرهای محیطی |
+| مسیر                    | چه چیزی دارد                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `examples/v3/`          | یک دستور آرتیسان مستقل به‌ازای هر عملیات سرویس                                             |
+| `.env.example`          | نمونه متغیرهای محیطی                                                                       |
+| `tests/v3-examples.php` | آزمون‌های آفلاین با autoloader پروژه لاراولی؛ راهنما در [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 </div>
 

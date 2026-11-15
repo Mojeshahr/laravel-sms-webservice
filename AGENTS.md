@@ -1,7 +1,7 @@
 # Working with this repository
 
 You are looking at runnable Laravel examples for the **Payam Resan** SMS web
-service (`api.sms-webservice.com`, API V3), an Iranian SMS provider. Someone is
+service (`www.payam-resan.com/api/V3`), an Iranian SMS provider. Someone is
 probably asking you to add SMS to their Laravel application.
 
 Each file is an Artisan command, because a command runs as it stands — and the
@@ -86,6 +86,10 @@ lift this code into a job: reading the key through `config()`, checking
 class SendVerificationSms implements ShouldQueue
 ```
 
+Each command hardcodes `$baseUrl = 'https://www.payam-resan.com/api/V3'`
+inside `handle()` and appends `/<Method>`. Keep the base URL in the command;
+only the key and sender line belong in environment-backed configuration.
+
 ## Rule 4: the `Http` facade, and encoding exactly once
 
 `Http::acceptJson()->timeout(30)->post($url, $payload)` — the framework's own
@@ -105,6 +109,7 @@ not an array, unlike `SendBulk`.
 | one text to many people | `SendBulk` | `send-bulk.php` |
 | a different text per person | `SendMultiple` | `send-multiple.php` |
 | a one-time password or code | `SendTokenSingle` | `send-token-single.php` |
+| a template with semicolon-separated values | `SendTokenSingleConcatParam` | `send-token-single-concat-param.php` |
 | a template to many people | `SendTokenMulti` | `send-token-multi.php` |
 | delivery status | `StatusByUserTraceId` | `status-by-user-trace-id.php` |
 | balance and sender lines | `AccountInfo` | `account-info.php` |
@@ -132,9 +137,8 @@ After a timeout or error `100`, resending blind may send twice;
 registered. `StatusCode === 8` there means the id is not in the account, so it
 is safe to send again.
 
-`SendTokenSingle` is the exception: it has no such input, so its `UserTraceId`
-comes back null. If a trace id is needed for an OTP, use `SendTokenMulti` with a
-single recipient.
+`SendTokenSingle` and `SendTokenSingleConcatParam` have no such input. If a
+trace id is needed for an OTP, use `SendTokenMulti` with a single recipient.
 
 ## Rule 7: know which errors are worth retrying
 
@@ -169,9 +173,9 @@ not a typo in the example.
 
 ## Testing without spending credit
 
-Replace `V3` with `V3SandBox` in the URL. No message is sent and no credit is
-spent. `TokenList` is the one exception: it is not implemented there and answers
-`404`.
+Change the command's `$baseUrl` to `https://www.payam-resan.com/api/V3SandBox`,
+without a trailing slash. No message is sent and no credit is spent.
+`TokenList` returns mock templates there, rather than the account's real ones.
 
 The sandbox is a simulator, not a mirror of the account: credit is always
 `1234567`, sender lines are invented, and **it accepts any key**. Success there

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * StatusById - وضعیت پیامک با شناسه‌هایی که متد ارسال برگردانده است.
  *
@@ -10,6 +11,8 @@
  *
  *   php artisan payam-resan:status-by-id
  */
+
+declare(strict_types=1);
 
 // docs:start
 namespace App\Console\Commands;
@@ -26,15 +29,19 @@ class PayamResanStatusById extends Command
 
     public function handle(): int
     {
+        $baseUrl = 'https://www.payam-resan.com/api/V3';
+
         try {
             $response = Http::acceptJson()
                 ->timeout(30)
-                ->post('https://api.sms-webservice.com/api/V3/StatusById', [
-                    'ApiKey' => config('services.payam_resan.key'),
-                    'Ids' => [9903211, 9903212],
-                ]);
+                ->post(
+                    $baseUrl . '/StatusById', [
+                        'ApiKey' => config('services.payam_resan.key'),
+                        'Ids' => [9903211, 9903212],
+                    ]
+                );
         } catch (ConnectionException $e) {
-            $this->error('خطای شبکه: '.$e->getMessage());
+            $this->error('خطای شبکه: ' . $e->getMessage());
 
             return self::FAILURE;
         }
