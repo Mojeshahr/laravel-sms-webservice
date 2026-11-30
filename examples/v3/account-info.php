@@ -47,16 +47,24 @@ class PayamResanAccountInfo extends Command
 
         // سرویس همیشه HTTP 200 می‌دهد، حتی وقتی درخواست شکست خورده. موفقیت را
         // فقط از فیلد Success بخوانید.
+        if (! is_bool($response->json('Success'))) {
+            $this->error('ساختار پاسخ وب‌سرویس معتبر نیست.');
+
+            return self::FAILURE;
+        }
+
         if (! $response->json('Success')) {
             $this->error("ناموفق. کد {$response->json('ErrorCode')}: {$response->json('Error')}");
 
             return self::FAILURE;
         }
 
-        $this->line("اعتبار: {$response->json('Result.Credit')}");
+        $result = json_decode($response->body(), true, 512, JSON_BIGINT_AS_STRING)['Result'];
+
+        $this->line("اعتبار: {$result['Credit']}");
 
         // هر کدام از این خطوط می‌تواند Sender متدهای ارسال متن باشد.
-        foreach ($response->json('Result.AvailableSenders') as $sender) {
+        foreach ($result['AvailableSenders'] as $sender) {
             $this->line("خط: $sender");
         }
 

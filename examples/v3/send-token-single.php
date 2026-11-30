@@ -56,6 +56,12 @@ class PayamResanSendTokenSingle extends Command
 
         // سرویس همیشه HTTP 200 می‌دهد، حتی وقتی درخواست شکست خورده. موفقیت را
         // فقط از فیلد Success بخوانید.
+        if (! is_bool($response->json('Success'))) {
+            $this->error('ساختار پاسخ وب‌سرویس معتبر نیست.');
+
+            return self::FAILURE;
+        }
+
         if (! $response->json('Success')) {
             $this->error("ناموفق. کد {$response->json('ErrorCode')}: {$response->json('Error')}");
 
@@ -65,7 +71,9 @@ class PayamResanSendTokenSingle extends Command
         // این متد UserTraceId در ورودی ندارد، پس در پاسخ null برمی‌گردد. اگر
         // شناسه پی‌گیری لازم دارید، SendTokenMulti را حتی برای یک گیرنده هم
         // می‌شود به کار برد.
-        foreach ($response->json('Result') as $message) {
+        $result = json_decode($response->body(), true, 512, JSON_BIGINT_AS_STRING)['Result'];
+
+        foreach ($result as $message) {
             $this->line("شناسه {$message['Id']} از خط {$message['Sender']}");
             $this->line("متن نهایی: {$message['FinalText']}");
         }

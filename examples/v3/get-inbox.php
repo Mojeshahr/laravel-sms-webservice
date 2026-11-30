@@ -48,18 +48,26 @@ class PayamResanGetInbox extends Command
 
         // سرویس همیشه HTTP 200 می‌دهد، حتی وقتی درخواست شکست خورده. موفقیت را
         // فقط از فیلد Success بخوانید.
+        if (! is_bool($response->json('Success'))) {
+            $this->error('ساختار پاسخ وب‌سرویس معتبر نیست.');
+
+            return self::FAILURE;
+        }
+
         if (! $response->json('Success')) {
             $this->error("ناموفق. کد {$response->json('ErrorCode')}: {$response->json('Error')}");
 
             return self::FAILURE;
         }
 
-        foreach ($response->json('Result') as $sms) {
+        $result = json_decode($response->body(), true, 512, JSON_BIGINT_AS_STRING)['Result'];
+
+        foreach ($result as $sms) {
             // نام فیلد فرستنده در خود سرویس Form است، نه From. دنبال From نگردید.
             $this->line("{$sms['Time']}  {$sms['Form']} -> {$sms['To']}: {$sms['Text']}");
 
-            // هر فراخوانی ممکن است پیام‌های قبلی را دوباره بدهد. Id را ذخیره
-            // کنید تا یک پیام دو بار پردازش نشود.
+            // هر فراخوانی GetInbox کل صندوق ورودی را می‌خواند و پیام‌های بازگردانده‌شده را حذف می‌کند؛
+            // فراخوانی بعدی آن‌ها را دوباره برنمی‌گرداند.
         }
 
         return self::SUCCESS;

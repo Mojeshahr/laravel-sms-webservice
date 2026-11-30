@@ -47,6 +47,12 @@ class PayamResanTokenList extends Command
 
         // سرویس همیشه HTTP 200 می‌دهد، حتی وقتی درخواست شکست خورده. موفقیت را
         // فقط از فیلد Success بخوانید.
+        if (! is_bool($response->json('Success'))) {
+            $this->error('ساختار پاسخ وب‌سرویس معتبر نیست.');
+
+            return self::FAILURE;
+        }
+
         if (! $response->json('Success')) {
             $this->error("ناموفق. کد {$response->json('ErrorCode')}: {$response->json('Error')}");
 
@@ -55,7 +61,9 @@ class PayamResanTokenList extends Command
 
         // فقط قالبی که Status آن ۲ است قابل ارسال است. ۱ یعنی در انتظار بررسی
         // و ۳ یعنی رد شده.
-        foreach ($response->json('Result') as $template) {
+        $result = json_decode($response->body(), true, 512, JSON_BIGINT_AS_STRING)['Result'];
+
+        foreach ($result as $template) {
             $sendable = $template['Status'] === 2 ? 'قابل ارسال' : 'قابل ارسال نیست';
             $this->line("{$template['Key']} ($sendable): {$template['TextTemplate']}");
         }
