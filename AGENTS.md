@@ -47,10 +47,15 @@ credentials for third-party services belong. The values live in the app's
 
 ## Rule 2: `Success`, never the HTTP status
 
-The service answers `200` to everything, including a wrong key, an empty account
-and a malformed body. `$response->successful()` proves nothing.
+Normal V3 operations return `200`; the two `SendTokenSingleConcatParam` operations also document `429` and `default` responses. A non-2xx response may not have the normal envelope. `$response->successful()` proves nothing.
 
 ```php
+if (! is_bool($response->json('Success'))) {
+    $this->error('ساختار پاسخ وب‌سرویس معتبر نیست.');
+
+    return self::FAILURE;
+}
+
 if (! $response->json('Success')) {
     $this->error("ناموفق. کد {$response->json('ErrorCode')}: {$response->json('Error')}");
 
@@ -64,6 +69,11 @@ readable message instead of an undefined-key warning — and that case is real: 
 wrong path answers `404` with a body carrying only `Message`.
 
 `ErrorCode` is only meaningful when `Success` is false.
+
+After a successful response, decode `Result` with PHP's built-in
+`json_decode($response->body(), true, 512, JSON_BIGINT_AS_STRING)['Result']`.
+Laravel 10's default JSON decoder can round identifiers above `PHP_INT_MAX`;
+the flag preserves those values as strings, as in the tested PHP examples.
 
 ## Rule 3: catch `ConnectionException` separately
 
@@ -108,6 +118,7 @@ not an array, unlike `SendBulk`.
 |---|---|---|
 | one text to many people | `SendBulk` | `send-bulk.php` |
 | a different text per person | `SendMultiple` | `send-multiple.php` |
+| a template with semicolon parameters | `SendTokenSingleConcatParam` | `send-token-single-concat-param` example |
 | a one-time password or code | `SendTokenSingle` | `send-token-single.php` |
 | a template with semicolon-separated values | `SendTokenSingleConcatParam` | `send-token-single-concat-param.php` |
 | a template to many people | `SendTokenMulti` | `send-token-multi.php` |
@@ -164,7 +175,7 @@ Persian prose meant for humans and can change.
 
 ## Rule 9: `GetInbox` consumes what it returns
 
-The service hands over each incoming message **once**. Never wire it to a route:
+Each `GetInbox` call retrieves the current entire inbox and permanently removes the returned messages. A later call cannot retrieve them again. Never wire it to a route:
 every request consumes unread messages permanently. It belongs in a scheduled
 command that writes straight to the database.
 

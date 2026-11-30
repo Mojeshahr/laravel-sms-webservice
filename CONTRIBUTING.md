@@ -75,10 +75,15 @@ The full contract lives in the `handbook` repository, section `docs-site`, file
 
 ## Rule five: check Success, never the status code
 
-The service answers `200` to everything, including a wrong key and an empty
-account, so `$response->successful()` proves nothing:
+Normal V3 operations return `200`; the two `SendTokenSingleConcatParam` operations also document `429` and `default`, and non-2xx replies may lack the normal envelope:
 
 ```php
+if (! is_bool($response->json('Success'))) {
+    $this->error('ساختار پاسخ وب‌سرویس معتبر نیست.');
+
+    return self::FAILURE;
+}
+
 if (! $response->json('Success')) {
     $this->error("ناموفق. کد {$response->json('ErrorCode')}: {$response->json('Error')}");
 
@@ -91,6 +96,12 @@ Read the envelope with `$response->json('Success')` rather than
 that is not the usual envelope prints a readable message instead of an
 undefined-key warning. A wrong path is exactly that case: it answers `404` with
 a body carrying only `Message`.
+
+Require a boolean `Success` before checking its value. Invalid JSON, missing
+envelopes and strings such as `"false"` must return failure. After success,
+decode `Result` using PHP's built-in `json_decode` with `JSON_BIGINT_AS_STRING`
+so identifiers above `PHP_INT_MAX` keep their exact digits. Keep request paths,
+payloads, the HTTP facade and credential handling unchanged.
 
 A network failure is a different thing from a failed request. Laravel throws
 `ConnectionException` on a timeout or a refused connection, and an example that
@@ -126,25 +137,10 @@ arrays (`[]`), configured in `phpcs.xml.dist`. Keep Laravel's HTTP facade and
 ```bash
 phpcs
 for f in examples/v3/*.php; do php -l "$f"; done
-php -l tests/v3-examples.php
 ```
 
 Run PHPCS from the repository root so it discovers the local ruleset. Configure
 editor integrations to use it as well; WordPress standards do not apply.
-
-Run the offline regression checks using the autoloader from an existing Laravel
-application. They use an isolated config container and Laravel's `Http::fake()`;
-the application's `.env`, boot process, and actual API credentials are not used:
-
-```bash
-php tests/v3-examples.php /path/to/laravel-app/vendor/autoload.php
-```
-
-The checks cover all 13 commands, request methods and encoding, the new concat
-fields, success and failure exits, HTTP 200 API errors, connection failures,
-unexpected JSON/non-JSON replies, HTTP 429, nullable response fields, and delivery
-and template status branches. Unexpected outbound requests are blocked. No
-Laravel application or Composer dependency files belong in this repository.
 
 For manual sandbox checks, set the command's hardcoded `$baseUrl` to
 `https://www.payam-resan.com/api/V3SandBox`, without a trailing slash. No message

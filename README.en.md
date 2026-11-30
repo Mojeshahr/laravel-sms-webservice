@@ -141,7 +141,7 @@ class SendVerificationSms implements ShouldQueue
                 'p1' => $this->code,
             ]);
 
-        if (! $response->json('Success')) {
+        if ($response->json('Success') !== true) {
             throw new \RuntimeException(
                 "SMS not sent: {$response->json('Error')} (code {$response->json('ErrorCode')})"
             );
@@ -161,14 +161,23 @@ the retry to the queue covers that last one.
 returns `null`. The request then goes out with an empty key and you spend the
 afternoon chasing an invalid-key error that has nothing to do with your key.
 
-**Do not read the HTTP status code.** The service always answers `200`, even
-when the key is wrong, so `$response->successful()` proves nothing. Decide from
-the `Success` field. Every example here does exactly that.
+**Check the `Success` field.** Normal V3 operations return `200`, including
+API errors. Both `SendTokenSingleConcatParam` variants also document `429` and
+`default` responses, which may lack the usual envelope. HTTP status alone does
+not prove success. Each command requires a boolean `Success` and checks its value.
 
 **Read the envelope with `$response->json('Success')`.** That form goes through
 `data_get`, so a reply that is not the usual envelope gives you a readable
 message instead of an undefined-key warning. A wrong URL is precisely that case:
 it answers `404` with a body carrying only `Message`.
+
+**Keep large identifiers intact.** After success, the examples decode `Result`
+with PHP's built-in `JSON_BIGINT_AS_STRING` flag. Numbers above `PHP_INT_MAX`
+remain exact strings instead of being rounded by Laravel's default JSON reader.
+
+**Save inbox messages immediately.** Each `GetInbox` call permanently removes
+the messages it returns. Use a scheduled command that saves them to your
+database; a later call cannot retrieve them again.
 
 **Recipient numbers carry no leading zero.** Use `9121112222`, or
 `989121112222` with the country code. A number that does not start with `9` or
@@ -203,7 +212,6 @@ credit.
 |---|---|
 | `examples/v3/` | One self-contained Artisan command per service operation |
 | `.env.example` | A template for the environment variables |
-| `tests/v3-examples.php` | Offline checks using a Laravel application's autoloader; see [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 The `v3` in the path is deliberate. A new version of the service means a new
 `examples/v<n>/`, with the existing folder left alone.
