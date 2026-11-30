@@ -39,6 +39,12 @@ step when adding a method: the slug matches the reference page, the class name
 is `PayamResan` plus the method in StudlyCase, and the command signature is
 `payam-resan:` plus the slug.
 
+For V4, use the same slug under `examples/v4/`, prefix the class with
+`PayamResanV4`, and prefix the signature with `payam-resan:v4:`. For example,
+`send-bulk.php` becomes `PayamResanV4SendBulk.php` in the application and runs
+with `php artisan payam-resan:v4:send-bulk`. This keeps both versions usable
+in the same application.
+
 ## Rule three: config(), never env()
 
 The key is read with `config('services.payam_resan.key')`. Calling `env()`
@@ -108,6 +114,13 @@ A network failure is a different thing from a failed request. Laravel throws
 lets it escape shows the reader a stack trace instead of a sentence, so every
 file catches it and returns `self::FAILURE`.
 
+V4 uses lowercase `success`, `errorCode`, `error`, `moreInfo` and `result`.
+Validate the boolean flag and all envelope keys before reading them. Print
+service error details from `moreInfo` when supplied, and require an array
+`result` after success. Keep the same safe `json('field')` reads and native
+JSON decoding with `JSON_BIGINT_AS_STRING` as V3. An HTTP error body can lack
+the normal envelope.
+
 ## Rule six: a version is a folder
 
 A new service version means a new `examples/v<n>/`. No file inside an existing
@@ -124,19 +137,46 @@ even a dead one. Example numbers are `9121112222` upward and the example key is
 | Path | What it holds |
 |---|---|
 | `examples/v3/` | one self-contained Artisan command per service operation |
+| `examples/v4/` | 26 self-contained Artisan commands, including both template GET variants |
 | `.env.example` | the environment variables the config entry reads |
+
+## V4 contract
+
+Translate the tested PHP reference's operation paths, request bodies and result
+handling into the existing Laravel command pattern. No new dependency or shared
+client is needed. Keep the V3 files unchanged.
+
+- The production base URL is `https://www.payam-resan.com/uapi/v4`; append the
+  exact operation path, including lowercase phonebook/campaign paths.
+- Only the API key and sender line use `config('services.payam_resan...')`.
+  Template, group and campaign ids are sample values to replace in the command.
+- POST fields use lower camel case. GET template variants use `ApiKey`,
+  `TemplateKey`, `Destination`, `P1` to `P10` or `P`. Let `Http::get()` encode
+  the query once. `Send` and `SendBulk` both use POST and share schemas.
+- Keep all message, tracking, group and campaign ids as strings.
+- API error `20` is the OTP quota; HTTP `429` is request throttling. Approved
+  templates have status `2`; status `4` is permanently rejected.
+- Do not hide phonebook row errors or conflate campaign recipient statuses
+  with message delivery statuses. Handle nullable timestamps and unsent
+  recipients as in the reference. Campaign pages start at `1`.
+- V4 times are Tehran local values without an offset, amounts are in rials,
+  and a missing response timestamp does not establish immediate sending.
+
+Keep both READMEs in step and list each V4 operation with its exact HTTP method
+and path. Start Persian prose with a right-to-left character or U+200F, keep
+code blocks outside RTL containers, and wrap Persian tables in `dir="rtl"`.
 
 ## Before every commit
 
 Use the same PHPCS rules as the approved plain PHP examples: PSR-12 and short
 arrays (`[]`), configured in `phpcs.xml.dist`. Keep Laravel's HTTP facade and
 `config()` credential reads. Each command hardcodes
-`$baseUrl = 'https://www.payam-resan.com/api/V3'` inside `handle()` and appends
-`/<Method>`; no base URL environment setting or shared helper is needed.
+the version's production `$baseUrl` inside `handle()` and appends its exact
+operation path; no base URL environment setting or shared helper is needed.
 
 ```bash
 phpcs
-for f in examples/v3/*.php; do php -l "$f"; done
+for f in examples/v3/*.php examples/v4/*.php; do php -l "$f"; done
 ```
 
 Run PHPCS from the repository root so it discovers the local ruleset. Configure
@@ -145,6 +185,11 @@ editor integrations to use it as well; WordPress standards do not apply.
 For manual sandbox checks, set the command's hardcoded `$baseUrl` to
 `https://www.payam-resan.com/api/V3SandBox`, without a trailing slash. No message
 goes out or credit is spent. `TokenList` returns mock templates there.
+
+For V4, use `https://www.payam-resan.com/uapi/v4/sandbox` in a copy of the
+selected command. `SendMultiple` is unavailable there; `404`/`405` is not a
+passing result. Sandbox checks do not verify production authentication,
+permissions or delivery. Do not run production sends as routine checks.
 
 ## Git
 

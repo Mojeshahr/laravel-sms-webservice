@@ -1,7 +1,7 @@
 # Working with this repository
 
 You are looking at runnable Laravel examples for the **Payam Resan** SMS web
-service (`www.payam-resan.com/api/V3`), an Iranian SMS provider. Someone is
+service (`www.payam-resan.com/api/V3` and `www.payam-resan.com/uapi/v4`), an Iranian SMS provider. Someone is
 probably asking you to add SMS to their Laravel application.
 
 Each file is an Artisan command, because a command runs as it stands — and the
@@ -23,6 +23,64 @@ name.
 
 Laravel 10 or later on PHP 8.1 or later. No package to install — the only
 dependency is the reader's own application.
+
+## V4 integration
+
+Use `examples/v4/` for the 26 V4 commands. Preserve the V3 examples and their
+names. The V3 rules below describe V3 field names and codes; do not copy those
+values into V4 requests. Both versions use the same `Http` facade,
+`config()` credential reads, 30-second timeout and `ConnectionException` catch.
+No package, shared helper or extra application setup is required.
+
+```bash
+cp examples/v4/get-account-info.php app/Console/Commands/PayamResanV4GetAccountInfo.php
+php artisan payam-resan:v4:get-account-info
+```
+
+V4 class names start with `PayamResanV4`; signatures start with
+`payam-resan:v4:` so both versions can coexist. Each V4 command hardcodes
+`https://www.payam-resan.com/uapi/v4` inside `handle()`, without a trailing
+slash, and appends the exact operation path. Phonebook and campaign paths are
+lowercase. Only the API key and sender line use environment-backed config;
+choose template, group and campaign ids directly in the selected example.
+
+- POST JSON uses `apiKey`, `templateKey`, `destination`, `p1` to `p10` or `p`.
+  The two GET template variants use `ApiKey`, `TemplateKey`, `Destination`,
+  `P1` to `P10` or `P`. Pass query arrays directly to `Http::get()`.
+- `Send` and `SendBulk` both use POST and share request/response schemas in V4.
+- Require a boolean `success` and the presence of `errorCode`, `error`,
+  `moreInfo` and `result`. Print `moreInfo` when the service supplies it for
+  an error. HTTP errors may lack this envelope. On success, decode `result`
+  with `JSON_BIGINT_AS_STRING` and require an array, as in the PHP reference.
+- Message, tracking, group and campaign ids stay strings, including arrays in
+  status requests. Use `userTraceId` where supported and check its status
+  after an uncertain outcome before resending. The two single-template methods
+  have no tracking-id input; use `SendTokenMulti` with one recipient if needed.
+- `SendOtp` and `SendVoiceOtp` accept 4–8 digit codes without a dedicated
+  template. Voice also accepts landlines; `repeat: true` increases cost.
+  API error `20` is the daily/nightly OTP quota, separate from HTTP `429`
+  throttling. Template statuses are `1` pending, `2` approved, `3` rejected
+  and `4` permanently rejected.
+- Inbox sender is `from`; returned messages are marked read, so persist them
+  in a scheduled command. Check phonebook row `errors` even if outer `success`
+  is true; the contact commands return failure when row errors remain.
+- Times are Tehran local time (`UTC+03:30`), without `Z` or an offset.
+  Date-time fields use `YYYY-MM-DDTHH:mm:ss`, optionally with fractions;
+  inbox `time` uses `yyyy-MM-dd HH:mm:ss`.
+- Review draft `canAfford`, `readyToSubmit` and `issues` before finalization.
+  Failed finalization keeps the draft; failed submit deletes the draft it
+  created. A missing response `scheduledAt` does not establish sending time.
+  Pages start at `1`; use `totalPages` and wait for `recipientsSeeded: true`
+  before requesting recipients. Campaign recipient and message delivery status
+  codes use separate tables. Amounts are in rials.
+
+For sandbox checks, change the copied command's `$baseUrl` to
+`https://www.payam-resan.com/uapi/v4/sandbox`, without a trailing slash.
+`SendMultiple` is unavailable there; HTTP `404`/`405` is not success.
+Sandbox results do not prove production key validity, permissions or delivery.
+Do not run production sending commands as routine checks.
+
+## V3 rules
 
 ## Rule 1: `config()`, never `env()`
 

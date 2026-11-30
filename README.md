@@ -9,7 +9,7 @@
 اتصال به وب‌سرویس <a href="https://payam-resan.com"><b>پنل پیامکی پیام رسان</b></a> با Laravel<br>
 یک دستور آرتیسان قابل اجرا به‌ازای هر متد سرویس، بدون هیچ پکیج اضافه
 
-[![API](https://img.shields.io/badge/API-V3-0a7cbd)](https://payam-resan.com)
+[![API](https://img.shields.io/badge/API-V3%20%26%20V4-0a7cbd)](https://payam-resan.com)
 [![Laravel](https://img.shields.io/badge/Laravel-10%2B-ff2d20)](https://laravel.com)
 [![PHP](https://img.shields.io/badge/PHP-8.1%2B-777bb4)](https://php.net)
 [![Dependencies](https://img.shields.io/badge/dependencies-none-2ea44f)](#شروع-سریع)
@@ -27,6 +27,7 @@
 ## شروع سریع
 
 سه قدم دارد و هر سه در پروژه لاراولی خودتان انجام می‌شوند.
+تنظیمات زیر برای هر دو نسخه است؛ دستور آغازین از نسخه ۳ استفاده می‌کند.
 
 **یک.** بند زیر را به آرایه‌ای که `config/services.php` برمی‌گرداند اضافه کنید.
 جای درست کلید هر سرویس بیرونی همین فایل است:
@@ -62,14 +63,14 @@ php artisan payam-resan:account-info
 
 ## پیش از ارسال واقعی
 
-نشانی پایه در متد `handle()` هر دستور مستقیماً با مقدار `$baseUrl` برابر
+نشانی پایه در متد `handle()` هر دستور نسخه ۳ مستقیماً با مقدار `$baseUrl` برابر
 ‏`https://www.payam-resan.com/api/V3` نوشته شده است. برای آزمون بدون ارسال
 پیامک و مصرف اعتبار، همین مقدار را به `https://www.payam-resan.com/api/V3SandBox`
 تغییر دهید. مسیر نسخه را نگه دارید و اسلش پایانی نگذارید. متد `TokenList` در
 سرور آزمایشی قالب‌های ساختگی برمی‌گرداند؛ برای دیدن قالب‌های واقعی حساب، سرور
 عملیاتی را به کار ببرید.
 
-## متدها
+## متدهای نسخه ۳
 
 <div dir="rtl">
 
@@ -98,6 +99,119 @@ php artisan payam-resan:account-info
 آمده باشد. کلید و مقدارها را با قالب تأییدشده حساب خودتان جایگزین کنید. نمونه
 ‏GET مقدارها را مستقیم به `Http::get()` می‌دهد تا لاراول فقط یک بار آن‌ها را encode کند.
 
+## نمونه‌های نسخه ۴
+
+نمونه‌های [نسخه ۴](examples/v4/) شامل ۲۶ دستور مستقل با همان کلاینت HTTP،
+تنظیمات و رسیدگی به خطای لاراولی نسخه ۳ هستند. نشانی پایه عملیاتی در هر دستور
+برابر `https://www.payam-resan.com/uapi/v4` است و اسلش پایانی ندارد.
+پس از تنظیم کلید و خط فرستنده طبق راهنمای بالا، با دستور استعلام حساب شروع کنید؛
+این متد چیزی ارسال نمی‌کند:
+
+```bash
+cp examples/v4/get-account-info.php ~/my-app/app/Console/Commands/PayamResanV4GetAccountInfo.php
+cd ~/my-app
+php artisan payam-resan:v4:get-account-info
+```
+
+نام کلاس‌های نسخه ۴ با `PayamResanV4` و نام دستورها با `payam-resan:v4:`
+شروع می‌شود، پس هر دو نسخه می‌توانند در یک برنامه لاراولی کنار هم باشند.
+نام فایل را هنگام کپی مطابق کلاس و راهنمای ابتدای آن عوض کنید.
+کلید قالب تأییدشده در `templateKey` و شناسه واقعی گروه یا کمپین را در
+فیلد `groupId` یا `campaignId` همان نمونه جایگزین کنید؛ فقط کلید API و خط
+فرستنده از تنظیمات متصل به محیط خوانده می‌شوند. پیش از اجرای دستور ارسال،
+شماره‌های نمونه و مقدارها را با ورودی خودتان جایگزین کنید.
+
+<div dir="rtl">
+
+| نمونه | روش و مسیر درخواست | کاربرد |
+|---|---|---|
+| ‏[get-account-info.php](examples/v4/get-account-info.php) | `POST /GetAccountInfo` | اعتبار به ریال و خطوط مجاز |
+| ‏[send.php](examples/v4/send.php) | `POST /Send` | یک متن به گیرندگان با شناسه پی‌گیری |
+| ‏[send-bulk.php](examples/v4/send-bulk.php) | `POST /SendBulk` | یک متن به چند گیرنده |
+| ‏[send-multiple.php](examples/v4/send-multiple.php) | `POST /SendMultiple` | متن جدا برای هر گیرنده |
+| ‏[send-otp.php](examples/v4/send-otp.php) | `POST /SendOtp` | کد پیامکی ۴ تا ۸ رقمی بدون قالب اختصاصی |
+| ‏[send-voice-otp.php](examples/v4/send-voice-otp.php) | `POST /SendVoiceOtp` | کد با تماس صوتی؛ شماره ثابت هم پذیرفته می‌شود |
+| ‏[send-token-multi.php](examples/v4/send-token-multi.php) | `POST /SendTokenMulti` | یک قالب به چند گیرنده |
+| ‏[send-token-single.php](examples/v4/send-token-single.php) | `POST /SendTokenSingle` | قالب با پارامترهای جداگانه |
+| ‏[send-token-single-get.php](examples/v4/send-token-single-get.php) | `GET /SendTokenSingle` | همان متد با پارامتر در نشانی |
+| ‏[send-token-single-concat-param.php](examples/v4/send-token-single-concat-param.php) | `POST /SendTokenSingleConcatParam` | پارامترهای قالب با جداکننده نقطه‌ویرگول |
+| ‏[send-token-single-concat-param-get.php](examples/v4/send-token-single-concat-param-get.php) | `GET /SendTokenSingleConcatParam` | همان متد با پارامتر در نشانی |
+| ‏[get-token.php](examples/v4/get-token.php) | `POST /GetToken` | قالب‌ها و وضعیت تأیید؛ توکن ورود تولید نمی‌کند |
+| ‏[status-by-id.php](examples/v4/status-by-id.php) | `POST /StatusById` | وضعیت تحویل با شناسه پیام |
+| ‏[status-by-user-trace-id.php](examples/v4/status-by-user-trace-id.php) | `POST /StatusByUserTraceId` | وضعیت تحویل با شناسه پی‌گیری خودتان |
+| ‏[get-inbox.php](examples/v4/get-inbox.php) | `POST /GetInbox` | پیام‌های خوانده‌نشده؛ پیام‌های بازگشتی خوانده‌شده می‌شوند |
+| ‏[phonebook-groups.php](examples/v4/phonebook-groups.php) | `POST /phonebook/groups` | فهرست گروه‌های دفترچه تلفن |
+| ‏[phonebook-group.php](examples/v4/phonebook-group.php) | `POST /phonebook/group` | ساخت گروه |
+| ‏[phonebook-group-with-contacts.php](examples/v4/phonebook-group-with-contacts.php) | `POST /phonebook/group-with-contacts` | ساخت گروه همراه مخاطبان |
+| ‏[phonebook-contacts.php](examples/v4/phonebook-contacts.php) | `POST /phonebook/contacts` | افزودن یا ویرایش مخاطبان گروه |
+| ‏[phonebook-contacts-remove.php](examples/v4/phonebook-contacts-remove.php) | `POST /phonebook/contacts/remove` | حذف مخاطبان از گروه |
+| ‏[campaign-draft.php](examples/v4/campaign-draft.php) | `POST /campaign/draft` | ساخت پیش‌نویس و برآورد هزینه بدون ارسال |
+| ‏[campaign-draft-finalize.php](examples/v4/campaign-draft-finalize.php) | `POST /campaign/draft/finalize` | نهایی‌سازی پیش‌نویس برای ارسال |
+| ‏[campaign-submit.php](examples/v4/campaign-submit.php) | `POST /campaign/submit` | ساخت و نهایی‌سازی با یک درخواست |
+| ‏[campaign-get.php](examples/v4/campaign-get.php) | `POST /campaign/get` | پیشرفت و هزینه کمپین |
+| ‏[campaign-search.php](examples/v4/campaign-search.php) | `POST /campaign/search` | جست‌وجوی صفحه‌ای کمپین‌های ساخته‌شده با API |
+| ‏[campaign-recipients.php](examples/v4/campaign-recipients.php) | `POST /campaign/recipients` | گیرندگان و وضعیت آن‌ها با صفحه‌بندی |
+
+</div>
+
+**نام فیلدهای نسخه ۴ را رعایت کنید.** بدنه JSON با روش POST از `apiKey`،
+فیلد `templateKey`، فیلد `destination` و پارامترهای `p1` تا `p10` یا `p`
+استفاده می‌کند. دو روش GET از `ApiKey`، فیلد `TemplateKey`، فیلد `Destination`
+و پارامترهای `P1` تا `P10` یا `P` استفاده می‌کنند. آرایه پارامترها را مستقیم
+به `Http::get()` بدهید تا فقط یک بار کدگذاری شود. در نسخه ۴ هر دو متد
+ارسال `Send` و `SendBulk` با POST و ساختار درخواست و پاسخ یکسان کار می‌کنند.
+
+**پاکت پاسخ نسخه ۴ را بخوانید.** هر دستور بولی بودن `success` و وجود فیلدهای
+پاسخ `errorCode`، فیلد `error`، فیلد `moreInfo` و فیلد `result` را بررسی می‌کند.
+در خطای سرویس، جزئیات `moreInfo` هم در صورت وجود نمایش داده می‌شود.
+کد `200` به‌تنهایی موفقیت را ثابت نمی‌کند و خطای HTTP ممکن است پاکت معمول
+را نداشته باشد. شناسه پیام، پی‌گیری، گروه و کمپین را رشته نگه دارید؛ آرایه‌های
+شناسه `ids` و `userTraceIds` در درخواست وضعیت هم از رشته تشکیل می‌شوند.
+پس از نتیجه نامعلوم، در متدهایی که پی‌گیری دارند، پیش از ارسال دوباره از
+متد `StatusByUserTraceId` استعلام بگیرید. دو متد قالب تکی شناسه پی‌گیری ورودی
+ندارند؛ در صورت نیاز از `SendTokenMulti` با یک گیرنده استفاده کنید.
+
+**رمز یک‌بارمصرف و قالب دو انتخاب جدا هستند.** متدهای `SendOtp` و
+متد `SendVoiceOtp` کد ۴ تا ۸ رقمی را بدون قالب اختصاصی می‌پذیرند.
+در تماس صوتی، مقدار `repeat: true` کد را تکرار می‌کند و هزینه را بیشتر می‌کند.
+خطای سرویس با کد `20` یعنی سهمیه روزانه یا شبانه OTP تمام شده است؛ کد HTTP
+برابر `429` محدودیت نرخ درخواست است. وضعیت قالب در `GetToken` شامل کد `1`
+برای انتظار بررسی، کد `2` برای تأیید، کد `3` برای رد و کد `4` برای رد قطعی است.
+
+**پیام ورودی را ذخیره و خطای مخاطب را بررسی کنید.** فیلد فرستنده در نسخه ۴
+برابر `from` است. پیام‌های برگشتی `GetInbox` را در دستور زمان‌بندی‌شده ذخیره
+کنید، چون خوانده‌شده محسوب می‌شوند. ویرایش مخاطبان، شماره موجود را با فیلد
+شماره `mobile` تطبیق می‌دهد؛ آرایه خطاهای `errors` نتیجه را بررسی کنید.
+دستورهای افزودن مخاطب با وجود خطای ردیف، حتی با `success` موفق، خروجی ناموفق
+می‌دهند. فهرست گروه‌ها اطلاعات گروه و تعداد مخاطبان را می‌دهد؛ در این قرارداد
+متدی برای دریافت فهرست مخاطبان گروه وجود ندارد.
+
+**کمپین مرحله پیش‌نویس دارد.** پیش‌نویس را بسازید، مقدار `canAfford` و
+مقدار `readyToSubmit` و فهرست `issues` را بررسی کنید، سپس شناسه `campaignId`
+را نهایی کنید. شکست نهایی‌سازی، پیش‌نویس را نگه می‌دارد؛ شکست روش
+ثبت `campaign/submit`، پیش‌نویسی را که ساخته حذف می‌کند.
+زمان‌ها به وقت تهران با اختلاف `UTC+03:30` و بدون `Z` یا پسوند منطقه زمانی
+هستند؛ قالب `YYYY-MM-DDTHH:mm:ss` می‌تواند اعشار ثانیه هم داشته باشد.
+زمان `time` صندوق ورودی با قالب `yyyy-MM-dd HH:mm:ss` است.
+مقدار ورودی `sendTime: null` درخواست ارسال فوری است؛ نبودن مقدار پاسخ
+زمان `scheduledAt`، زمان واقعی ارسال را مشخص نمی‌کند. وضعیت کمپین و نتیجه
+گیرندگان را بررسی کنید. مبلغ‌ها به ریال هستند و `reducedCredit` برابر مبلغ
+کسرشده منهای مبلغ برگشتی است.
+
+صفحه‌های جست‌وجو و گیرندگان از `page: 1` شروع می‌شوند و تا `totalPages`
+ادامه دارند؛ اندازه صفحه را سرور تعیین می‌کند. فهرست گیرندگان را پس از
+آماده‌شدن با مقدار `recipientsSeeded: true` دریافت کنید. وضعیت گیرنده کمپین
+جدول جدا از وضعیت تحویل پیام دارد. پایان پردازش کمپین به معنی تحویل به همه نیست.
+
+### بررسی نسخه ۴ بدون ارسال واقعی
+
+در یک کپی از دستور انتخابی، فقط مقدار `$baseUrl` را به نشانی
+سرور آزمایشی `https://www.payam-resan.com/uapi/v4/sandbox` بدون اسلش پایانی
+تغییر دهید و دستور را در برنامه لاراولی خودتان اجرا کنید. سرور آزمایشی پیام
+واقعی نمی‌فرستد و اعتبار مصرف نمی‌کند. متد `SendMultiple` در این محیط ارائه
+نمی‌شود؛ پاسخ `404` یا `405` موفقیت محسوب نمی‌شود. نتیجه آزمایشی، اعتبار کلید
+عملیاتی، مجوزهای حساب یا تحویل واقعی پیامک را تأیید نمی‌کند.
+
 ## چرا دستور آرتیسان
 
 چون قابل اجراست. قطعه‌ای که فقط داخل یک کنترلر معنا دارد را نمی‌شود همان‌طور که
@@ -107,7 +221,7 @@ php artisan payam-resan:account-info
 هر فایل یک کلاس کامل است و به هیچ فایل دیگری در این مخزن وصل نیست، پس کپی‌کردن
 یک فایل کافی است.
 
-## استفاده در پروژه خودتان
+## استفاده از نمونه‌های نسخه ۳ در پروژه خودتان
 
 بدنه `handle()` را بردارید و هر جای دیگری بگذارید. مثلاً در یک جاب که پیامک
 تأیید ثبت‌نام را می‌فرستد:
@@ -158,7 +272,7 @@ class SendVerificationSms implements ShouldQueue
 رسیدگی به `ConnectionException`. در یک جاب، سپردن تلاش دوباره به صف هم همین کار
 را می‌کند.
 
-## چند نکته که وقت‌تان را می‌خرد
+## چند نکته نسخه ۳ که وقت‌تان را می‌خرد
 
 **کلید را با `config()` بخوانید، نه با `env()`.** بعد از
 ‏`php artisan config:cache` دیگر سراغ محیط نمی‌رود و `env()` مقدار `null`
@@ -218,6 +332,7 @@ class SendVerificationSms implements ShouldQueue
 | مسیر           | چه چیزی دارد                                                                       |
 | -------------- | ---------------------------------------------------------------------------------- |
 | `examples/v3/` | یک دستور آرتیسان مستقل به‌ازای هر عملیات سرویس                                     |
+| ‏`examples/v4/` | ۲۶ دستور مستقل نسخه ۴، شامل هر دو روش GET قالب |
 | `.env.example` | نمونه متغیرهای محیطی                                                               |
 
 </div>
