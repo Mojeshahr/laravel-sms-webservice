@@ -51,7 +51,7 @@ choose template, group and campaign ids directly in the selected example.
 - Require a boolean `success` and the presence of `errorCode`, `error`,
   `moreInfo` and `result`. Print `moreInfo` when the service supplies it for
   an error. HTTP errors may lack this envelope. On success, decode `result`
-  with `JSON_BIGINT_AS_STRING` and require an array, as in the PHP reference.
+  with `JSON_BIGINT_AS_STRING` and require an array.
 - Message, tracking, group and campaign ids stay strings, including arrays in
   status requests. Use `userTraceId` where supported and check its status
   after an uncertain outcome before resending. The two single-template methods
@@ -131,7 +131,7 @@ wrong path answers `404` with a body carrying only `Message`.
 After a successful response, decode `Result` with PHP's built-in
 `json_decode($response->body(), true, 512, JSON_BIGINT_AS_STRING)['Result']`.
 Laravel 10's default JSON decoder can round identifiers above `PHP_INT_MAX`;
-the flag preserves those values as strings, as in the tested PHP examples.
+the flag preserves those values as strings.
 
 ## Rule 3: catch `ConnectionException` separately
 

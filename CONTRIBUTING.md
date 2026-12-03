@@ -76,8 +76,7 @@ The doc block, which names the class to copy the file to, sits above
 `docs:start` on purpose. It is instructions for this repository and would only
 be noise on the documentation page.
 
-The full contract lives in the `handbook` repository, section `docs-site`, file
-`code-samples.md`.
+The API reference is available at [docs.payam-resan.com](https://docs.payam-resan.com).
 
 ## Rule five: check Success, never the status code
 
@@ -142,10 +141,6 @@ even a dead one. Example numbers are `9121112222` upward and the example key is
 
 ## V4 contract
 
-Translate the tested PHP reference's operation paths, request bodies and result
-handling into the existing Laravel command pattern. No new dependency or shared
-client is needed. Keep the V3 files unchanged.
-
 - The production base URL is `https://www.payam-resan.com/uapi/v4`; append the
   exact operation path, including lowercase phonebook/campaign paths.
 - Only the API key and sender line use `config('services.payam_resan...')`.
@@ -158,7 +153,7 @@ client is needed. Keep the V3 files unchanged.
   templates have status `2`; status `4` is permanently rejected.
 - Do not hide phonebook row errors or conflate campaign recipient statuses
   with message delivery statuses. Handle nullable timestamps and unsent
-  recipients as in the reference. Campaign pages start at `1`.
+  recipients explicitly. Campaign pages start at `1`.
 - V4 times are Tehran local values without an offset, amounts are in rials,
   and a missing response timestamp does not establish immediate sending.
 
@@ -168,8 +163,8 @@ code blocks outside RTL containers, and wrap Persian tables in `dir="rtl"`.
 
 ## Before every commit
 
-Use the same PHPCS rules as the approved plain PHP examples: PSR-12 and short
-arrays (`[]`), configured in `phpcs.xml.dist`. Keep Laravel's HTTP facade and
+Use PSR-12 and short arrays (`[]`), configured in `phpcs.xml.dist`.
+Keep Laravel's HTTP facade and
 `config()` credential reads. Each command hardcodes
 the version's production `$baseUrl` inside `handle()` and appends its exact
 operation path; no base URL environment setting or shared helper is needed.
